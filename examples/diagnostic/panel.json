@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "controls": [
+    {"id":"level","type":"pot","pin":"A0","initial":0.25},
+    {"id":"scale","type":"expression","pin":"A1","initial":1},
+    {"id":"force","type":"toggle","pin":"D0"},
+    {"id":"inhibit","type":"button","pin":"D1"},
+    {"id":"threshold","type":"encoder","a":"D2","b":"D3","push":"D4","edge_ms":3},
+    {"id":"forced","type":"led","pin":"LED"},
+    {"id":"signal","type":"output","pin":"D5"},
+    {"id":"heartbeat","type":"output","pin":"D6"}
+  ]
+}

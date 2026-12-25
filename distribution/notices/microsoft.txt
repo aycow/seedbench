@@ -1,0 +1,23 @@
+Windows x64 binary notice
+Microsoft Corporation. All rights reserved.
+
+Microsoft.Windows.SDK.NET.Ref 10.0.17763.57
+https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref/10.0.17763.57
+https://aka.ms/WinSDKLicenseURL
+https://learn.microsoft.com/en-us/legal/windows-sdk/redist
+Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll are the lib/net8.0
+objects in the Windows SDK targeting pack. The applicable Windows SDK
+terms control their use. See the Microsoft.Windows.SDK.NET.Ref section
+of the distributable list and the SDK license. No license is granted
+by this notice.
+
+Microsoft Visual C++ Runtime
+https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+vcruntime140.dll and vcruntime140_1.dll accompany embedded Python.
+The former is also copied into application and analyzer directories.
+A separate vcruntime140_cor3.dll accompanies the .NET runtime.
+Check the distributor's Visual Studio terms and REDIST list as applicable.
+
+Microsoft .NET Library terms apply separately to the native SQL client SNI
+component. See SNI.txt. Retain the .NET license and third-party texts.
+No project license selection changes the above terms.

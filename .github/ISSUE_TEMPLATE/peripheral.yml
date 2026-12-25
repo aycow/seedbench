@@ -1,0 +1,28 @@
+name: Peripheral support
+description: Request a specific device operation or register behavior.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Device and operation
+      description: Identify the board, peripheral, register, direction and expected side effect. Link a relevant public reference.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Minimal test
+      description: Describe initial state, sequence, IRQ or DMA dependence, first mismatch and a bounded success criterion.
+    validations:
+      required: true

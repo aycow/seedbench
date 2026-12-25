@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Biquad filter",
+  "board": "seed3",
+  "firmware": "example:biquad",
+  "hash": "",
+  "audioFile": "demo",
+  "grid": true,
+  "tail": 96,
+  "frames": 512,
+  "blocks": 4,
+  "parts": [],
+  "view": "Functional",
+  "help": "",
+  "prefs": {
+    "library": false
+  }
+}

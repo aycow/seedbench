@@ -1,0 +1,68 @@
+adc1: Analog.H750Adc @ {
+        sysbus 0x40022000;
+        rcc RegistrationPeripheralAlias.ADC12
+    }
+    referenceVoltage: 3.3
+    // Leave time for 14 sequenced channels between synchronized triggers.
+    externalEventFrequency: 500
+    dmaPeripheral: dmamux
+    dmaChannel: 9
+    -> nvic@18
+
+analog0: Analog.Potentiometer @ adc1 10
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog1: Analog.Potentiometer @ adc1 15
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog2: Analog.Potentiometer @ adc1 5
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog3: Analog.Potentiometer @ adc1 7
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog4: Analog.Potentiometer @ adc1 3
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog5: Analog.Potentiometer @ adc1 11
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog6: Analog.Potentiometer @ adc1 4
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog7: Analog.Potentiometer @ adc1 19
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog8: Analog.Potentiometer @ adc1 18
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog9: Analog.Potentiometer @ adc1 17
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog10: Analog.Potentiometer @ adc1 16
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog11: Analog.Potentiometer @ adc1 14
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog12: Analog.Potentiometer @ adc1 12
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+analog13: Analog.Potentiometer @ adc1 13
+    minMicroVolt: 0
+    maxMicroVolt: 3300000
+
+

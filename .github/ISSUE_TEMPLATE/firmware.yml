@@ -1,0 +1,28 @@
+name: Firmware compatibility
+description: Describe a build failure, unsupported layout or runtime mismatch.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Firmware and board
+      description: Give the board revision, source revision if public, compiler, libDaisy revision, link layout and a digest if appropriate.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Where does it diverge?
+      description: Separate build, load, boot and runtime outcomes. Include the expected signal, first unexpected access or PC and reproduction steps.
+    validations:
+      required: true

@@ -1,0 +1,26 @@
+# Visual source register
+
+SeedBench contributors created the geometry, shaders, lighting, rig, masks and renders for the hardware renderer. Every asset below is independently modeled or calculated from that original work. Original artwork and the procedural sources are licensed under [Apache-2.0](../LICENSE). There is no grant of rights in manufacturer documents, logos or trademarks here. No manufacturer photo, screenshot, CAD mesh, PDF, scanned texture or third-party model was copied into the runtime files or production archives. Names identify supported boards and components. No manufacturer endorsement is implied.
+
+| Runtime names | Reference and dimensional confidence | Creator and status |
+|---|---|---|
+| seed3 | [Electrosmith Seed3 drawing, p. 8](https://daisy.nyc3.cdn.digitaloceanspaces.com/products/seed3/Daisy_Seed3_datasheet.pdf), [pinout](https://daisy.nyc3.cdn.digitaloceanspaces.com/products/seed3/Seed3-Pinout.pdf), [product overview](https://daisy.audio/products/seed3). 51 × 18 × 1.6 mm, 2.54 mm pitch, 15.24 mm between rows and 1.55 mm USB-C overhang. Top-side component placement estimated against the pinout. | SeedBench contributors, Apache-2.0 |
+| seed2-dfm | [Electrosmith v1.0.12 drawing and pinout](https://daisy.nyc3.cdn.digitaloceanspaces.com/products/seed2-dfm/Daisy_Seed2_DFM_v1-0-12.pdf), [Rev5 schematic](https://daisy.nyc3.cdn.digitaloceanspaces.com/products/seed2-dfm/ES_Daisy_Seed2_DFM_Rev5-REDUCED.pdf), [fiducial discussion](https://community.daisy.audio/t/drawing-of-daisy-seed2-dfm-with-the-mounting-holes/9166). 55 × 28 × 1.6 mm and 1.27 mm header pitch. Five 2 × 5 banks. Micro-USB visible in relief. Header origins follow the native project model. | SeedBench contributors, Apache-2.0 |
+| mount, pot | Generic, no vendor model. Approximately 14.6 mm grip diameter. Thread rings are illustrative. | SeedBench contributors, Apache-2.0 |
+| encoder, push | Generic, approximately 14.8 mm grip with 6.3 mm central push. | SeedBench contributors, Apache-2.0 |
+| button, cap, azure | Generic tactile switch with 12.8 mm housing, 10.4 mm molded cap. Blue is derived from the red render. | SeedBench contributors, Apache-2.0 |
+| toggle, lever-on, lever-off | Generic miniature panel toggle. Approximately 12 mm nut and 9.4 mm lever. | SeedBench contributors, Apache-2.0 |
+| footswitch | Generic momentary alternative with approximately 8.4 mm metal head. | SeedBench contributors, Apache-2.0 |
+| led, emission | Generic 7.4 mm translucent lens with computed coverage mask. | SeedBench contributors, Apache-2.0 |
+| expression | Generic miniature tread, approximately 10 × 20 mm at control scale. | SeedBench contributors, Apache-2.0 |
+| lug, shade | Generic terminal, approximately 3 mm ring. Shadow is a mathematical falloff with no physical dimensions. | SeedBench contributors, Apache-2.0 |
+
+The [DFM hardware index](https://docs.daisy.audio/hardware/Seed2-DFM/) and manufacturer materials were investigated for drawings, package and connector references. No suitable revision-matched STEP file with verified redistribution permission was established. Photographs and product diagrams are reference material only. The model prioritizes visible features from the illustrated face. PC7 on DFM is a logical overlay. The three circular marks are represented as fiducials. The two boards have separate outlines, package layouts, headers and connectors. The debug features are visual only.
+
+The STM32H750 body, underside contacts, SDRAM, TAC5242 package, USB internals, passives, mask detail and type are approximations. Package names and capacity are descriptive labels. No lot codes or manufacturer artwork. QSPI and the reverse-side PCM3060 are approximate hidden package envelopes. The mask patterns have no netlist meaning. No exact BGA ball map, blind-side reconstruction, PCB manufacturing data, measured finish or endorsement of a particular production revision is claimed. Electrical behavior remains in the emulator and the [pinned libDaisy drivers](https://github.com/daisyaudio/libDaisy/tree/9498417add4a4c76bc10737d5e9f43750a4da639/src).
+
+## Editable sources and derived layers
+
+The [regeneration guide](README.md) describes the optional Blender workflow. The scene generators are the editable sources. They produce local Blender projects with their own geometry, material graphs, cameras and lights. Use [boards.py](scripts/boards.py) for boards, [controls.py](scripts/controls.py) for movable controls, [studio.py](scripts/studio.py) for shading and lighting, and [layout.py](scripts/layout.py) for anchors. No manufacturer reference download or external font is needed to regenerate them.
+
+[export_assets.py](scripts/export_assets.py) converts the renders to transparent WebP layers, derives the blue cap and computes the emission and shade masks. The [runtime manifest](../desktop-native/assets/hardware/manifest.json) records the names, dimensions, pivots and digests. All 18 layers in the table above are included under the same original-artwork terms. Keyboard interaction, state changes and LED overlays are drawn separately in the application. See [licensing and scope](../docs/licensing.md) for other interface artwork.

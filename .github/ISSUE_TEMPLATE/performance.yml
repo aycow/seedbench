@@ -1,0 +1,28 @@
+name: Performance analyzer discrepancy
+description: Report an unexpected timing, cache or pipeline result.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Capture conditions
+      description: Specify board, firmware identity if safe, preset, model settings, completed callbacks, missing evidence and whether this was a replay.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Observed discrepancy
+      description: Compare expected and actual values with units. Distinguish virtual observations, hardware measurements, modeled cost and host wall time.
+    validations:
+      required: true

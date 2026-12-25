@@ -1,0 +1,86 @@
+{
+  "vintage": {
+    "repository": "https://github.com/electro-smith/libDaisy",
+    "revision": "3dda55e9ed55a2f8b6bc4fa6aa2c7ae134c317ab",
+    "modules": {}
+  },
+  "DaisyDrone": {
+    "repository": "https://github.com/cutlasses/DaisyDrone",
+    "revision": "0ab23fc9c9dd353133e50238fee1de0b629b2555",
+    "modules": {}
+  },
+  "song-naga-takshaka": {
+    "repository": "https://github.com/wendallsan/song-naga-takshaka",
+    "revision": "2f36ee61985987a147b92851964b9f433cf97075",
+    "modules": {}
+  },
+  "DaisyExamples": {
+    "repository": "https://github.com/electro-smith/DaisyExamples",
+    "revision": "728e93d2fa213df4e2b74160fa02f0f146fede87",
+    "modules": {
+      "DaisySP": "599511b740f8f3a9b8db72a0642aa45b8a23c3a3",
+      "DaisySP/DaisySP-LGPL": "c89d380c62620d6fee9105c5035e081c9b7ea843",
+      "libDaisy": "08087203debc646d3710ec8caa35bac6cf20ab5e",
+      "libDaisy/Drivers/CMSIS-DSP": "3a04f817a4380c00ff51f9bcdc6c4e4bb7a18b80",
+      "libDaisy/Drivers/CMSIS-Device/ST/STM32H7xx": "6dac8c24d7b38ab20806d27dd7d8285a6433b8f7",
+      "libDaisy/Drivers/CMSIS_5": "2b7495b8535bdcb306dac29b9ded4cfb679d7e5c",
+      "libDaisy/Drivers/STM32H7xx_HAL_Driver": "404a70d4c19c124636c78801ff7c0dbc87bc4256",
+      "libDaisy/Middlewares/ST/STM32_USB_Device_Library": "7b5e6886d2f11ad15d2b46364e8a96984358f639",
+      "libDaisy/tests/googletest": "9d43b27f7a873596496a2ea70721b3f9eb82df01"
+    }
+  },
+  "HothouseExamples": {
+    "repository": "https://github.com/clevelandmusicco/HothouseExamples",
+    "revision": "1df6170b35c9b340e7fa609e5df65a9f28354a64",
+    "modules": {}
+  },
+  "FunBox": {
+    "repository": "https://github.com/GuitarML/FunBox",
+    "revision": "c0409dde8e381027688f3cc212951c605247a18f",
+    "modules": {
+      "DaisySP": "d54d8753a30ac6d265b4be4a49e758a3f5dfb86e",
+      "DaisySP/DaisySP-LGPL": "c89d380c62620d6fee9105c5035e081c9b7ea843",
+      "libDaisy": "f7727edb9a1febdd174b5310a7bc65340dae8700",
+      "libDaisy/Drivers/CMSIS-DSP": "3a04f817a4380c00ff51f9bcdc6c4e4bb7a18b80",
+      "libDaisy/Drivers/CMSIS-Device/ST/STM32H7xx": "6dac8c24d7b38ab20806d27dd7d8285a6433b8f7",
+      "libDaisy/Drivers/CMSIS_5": "2b7495b8535bdcb306dac29b9ded4cfb679d7e5c",
+      "libDaisy/Drivers/STM32H7xx_HAL_Driver": "404a70d4c19c124636c78801ff7c0dbc87bc4256",
+      "libDaisy/Middlewares/ST/STM32_USB_Device_Library": "7b5e6886d2f11ad15d2b46364e8a96984358f639",
+      "libDaisy/tests/googletest": "f5e592d8ee5ffb1d9af5be7f715ce3576b8bf9c4"
+    }
+  },
+  "daisy-leslie-effect": {
+    "repository": "https://github.com/robharper/daisy-leslie-effect",
+    "revision": "a2d28c190f38bccbf0ccabffc70f7840e6951c3e",
+    "modules": {}
+  },
+  "Terrarium": {
+    "repository": "https://github.com/PedalPCB/Terrarium",
+    "revision": "cd6c80dec6c98a44d88ce1ae44c623a88d95649d",
+    "modules": {}
+  },
+  "Phantasmagoria": {
+    "repository": "https://github.com/FuzzyLotus/Phantasmagoria",
+    "revision": "9fe6081128b7b01e95e9386c3acac2c3669dffb8",
+    "modules": {}
+  },
+  "v7.1.0": {
+    "repository": "https://github.com/electro-smith/libDaisy",
+    "revision": "15e1dd53368f23c4207ecc4b17ce1a529166fa5a",
+    "modules": {
+      "Drivers/CMSIS-DSP": "3a04f817a4380c00ff51f9bcdc6c4e4bb7a18b80",
+      "Drivers/CMSIS-Device/ST/STM32H7xx": "6dac8c24d7b38ab20806d27dd7d8285a6433b8f7",
+      "Drivers/CMSIS_5": "2b7495b8535bdcb306dac29b9ded4cfb679d7e5c",
+      "Drivers/STM32H7xx_HAL_Driver": "404a70d4c19c124636c78801ff7c0dbc87bc4256",
+      "Middlewares/ST/STM32_USB_Device_Library": "7b5e6886d2f11ad15d2b46364e8a96984358f639",
+      "tests/googletest": "f5e592d8ee5ffb1d9af5be7f715ce3576b8bf9c4"
+    }
+  },
+  "v5.4.0": {
+    "repository": "https://github.com/electro-smith/libDaisy",
+    "revision": "ae9b45e2927aafba5f261f2ff36e3f41ae74d019",
+    "modules": {
+      "tests/googletest": "f5e592d8ee5ffb1d9af5be7f715ce3576b8bf9c4"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+name: Build or launch problem
+description: Report a source setup, dependency, compilation or startup problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a minimal source checkout. Omit firmware, recordings, traces, account details, tokens and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the source revision, OS build and architecture.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Build environment
+      description: Give Python, Rust and Make versions, the Rust target, and whether you supplied the example SDK. Mention spaces or non-ASCII characters without disclosing paths.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Where did setup stop?
+      description: List commands, the last successful stage, a short redacted error and any retry result. Keep system protections enabled.
+    validations:
+      required: true

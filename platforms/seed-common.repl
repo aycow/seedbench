@@ -1,0 +1,216 @@
+// Shares STM32H7 definitions with Renode platforms/cpus/stm32h7.repl at e91f823.
+// Copyright (c) Antmicro <www.antmicro.com>. MIT, see THIRD_PARTY_NOTICES.md.
+// H750 board profiles use custom memory mappings, peripheral models and wiring.
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m7"
+    numberOfMPURegions: 16
+    nvic: nvic
+    PerformanceInMips: 200
+    InitVectorTableOffset: 0x08000000
+
+nvic: IRQControllers.NVIC @ sysbus 0xe000e000
+    priorityMask: 0xf0
+    -> cpu@0
+
+dwt: Miscellaneous.DWT @ sysbus 0xe0001000
+    frequency: 64000000
+
+rcc: Miscellaneous.STM32H7_RCC @ {
+        sysbus <0x58024400, +0x40>;
+        sysbus new Bus.BusRangeRegistration { address: 0x58024454; size: 0x3ac; offset: 0x54 }
+    }
+    hseFrequency: 16000000
+    nvic: nvic
+    dwt: dwt
+
+flash: Memory.MappedMemory @ sysbus 0x08000000
+    size: 0x20000
+
+flashController: MTD.STM32H7_FlashController @ sysbus 0x52002000
+    flash1: flash
+    flash2: unusedBank
+    -> nvic@4
+
+// Required by the dual-bank controller. No address on the H750 bus.
+unusedBank: Memory.MappedMemory
+    size: 0x20000
+
+itcm: Memory.MappedMemory @ sysbus 0
+    size: 0x10000
+
+dtcm: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x20000
+
+axi: Memory.MappedMemory @ sysbus 0x24000000
+    size: 0x80000
+
+d2: Memory.MappedMemory @ sysbus 0x30000000
+    size: 0x48000
+
+d3: Memory.MappedMemory @ sysbus 0x38000000
+    size: 0x10000
+
+backup: Memory.MappedMemory @ sysbus 0x38800000
+    size: 0x1000
+
+sdram: Memory.MappedMemory @ sysbus 0xc0000000
+    size: 0x4000000
+
+fmc: MemoryControllers.H7Fmc @ {
+        sysbus 0x52004000;
+        rcc RegistrationPeripheralAlias.FMC
+    }
+
+pwr: Miscellaneous.H7Power @ sysbus 0x58024800
+
+qspi: SPI.STM32H7_QuadSPI @ {
+        sysbus 0x52005000;
+        rcc RegistrationPeripheralAlias.QSPI
+    }
+    -> nvic@92
+
+nor: SPI.IS25LP064A @ qspi
+    underlyingMemory: qspiMemory
+
+qspiMemory: Memory.MappedMemory @ sysbus 0x90000000
+    size: 0x800000
+
+syscfg: Miscellaneous.STM32_SYSCFG @ {
+        sysbus 0x58000400;
+        rcc RegistrationPeripheralAlias.SYSCFG
+    }
+
+timer2: Timers.STM32_Timer @ {
+        sysbus 0x40000000;
+        rcc RegistrationPeripheralAlias.TIM2
+    }
+    initialLimit: 0xffffffff
+    frequency: 200000000
+    -> nvic@28
+
+gpioA: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58020000, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOA
+    }
+    numberOfAFs: 16
+
+gpioB: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58020400, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOB
+    }
+    numberOfAFs: 16
+
+gpioC: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58020800, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOC
+    }
+    numberOfAFs: 16
+
+gpioD: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58020c00, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOD
+    }
+    numberOfAFs: 16
+
+
+gpioE: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58021000, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOE
+    }
+    numberOfAFs: 16
+
+gpioF: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58021400, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOF
+    }
+    numberOfAFs: 16
+
+gpioG: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58021800, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOG
+    }
+    numberOfAFs: 16
+
+gpioH: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58021c00, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOH
+    }
+    numberOfAFs: 16
+
+gpioI: GPIOPort.STM32_GPIOPort @ {
+        sysbus <0x58022000, +0x400>;
+        rcc RegistrationPeripheralAlias.GPIOI
+    }
+    numberOfAFs: 16
+
+led: Miscellaneous.LED @ gpioC 7
+gpioC:
+    7 -> led@0
+
+kernel: Miscellaneous.H7KernelClocks @ sysbus 0x58024440
+
+rng: Miscellaneous.STM32_RNG @ {
+        sysbus 0x48021800;
+        rcc RegistrationPeripheralAlias.RNG
+    }
+    series: STM32Series.H7
+    -> nvic@80
+
+// H750 silicon revision V, device ID 0x450
+sysbus:
+    init:
+        Tag <0x5c001000, 0x5c001003> "DBGMCU_IDCODE" 0x20030450
+
+
+sai: Sound.H7Sai @ {
+        sysbus 0x40015800;
+        rcc RegistrationPeripheralAlias.SAI1
+    }
+    rcc: rcc
+    kernel: kernel
+    hse: 16000000
+    IRQ -> nvic@87
+    TxRequest -> dmamux@87
+    RxRequest -> dmamux@88
+
+dmamux: Miscellaneous.STM32_DMAMUX @ sysbus 0x40020800
+    numberOfInputRequestChannels: 115
+    numberOfOutputRequestChannels: 16
+    numberOfRequestGeneratorChannels: 8
+    [0-7] -> dma1@[0-7]
+
+dma1: DMA.H7StreamDma @ {
+        sysbus 0x40020000;
+        rcc RegistrationPeripheralAlias.DMA1
+    }
+    [0-7] -> nvic@[11-17, 47]
+
+
+// APB1 timer clock for the default 400 MHz system configuration.
+timer5: Timers.H7GeneralTimer @ {
+        sysbus 0x40000c00;
+        rcc RegistrationPeripheralAlias.TIM5
+    }
+    initialLimit: 0xffffffff
+    frequency: 200000000
+    -> nvic@50
+
+usart1: UART.STM32F7_USART @ {
+        sysbus 0x40011000;
+        rcc RegistrationPeripheralAlias.USART1
+    }
+    frequency: 100000000
+    IRQ -> nvic@37
+
+spi1: SPI.STM32H7_SPI @ {
+        sysbus 0x40013000;
+        rcc RegistrationPeripheralAlias.SPI1
+    }
+    IRQ -> nvic@35
+
+i2c1: I2C.STM32F7_I2C @ {
+        sysbus 0x40005400;
+        rcc RegistrationPeripheralAlias.I2C1
+    }
+    EventInterrupt -> nvic@31
+    ErrorInterrupt -> nvic@32

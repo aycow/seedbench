@@ -1,0 +1,28 @@
+name: Feature request
+description: Explain a workflow the app could support.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What are you trying to do?
+      description: Describe the goal and the limitation of the existing workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What result would help?
+      description: Give an example and any alternatives or tradeoffs you considered.
+    validations:
+      required: true

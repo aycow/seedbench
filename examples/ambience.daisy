@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "name": "Room ambience",
+  "board": "seed3",
+  "firmware": "example:ambience",
+  "hash": "",
+  "audioFile": "demo",
+  "grid": true,
+  "tail": 48000,
+  "frames": 512,
+  "blocks": 4,
+  "parts": [
+    {
+      "id": "gain",
+      "label": "Mix",
+      "type": "pot",
+      "x": -398,
+      "y": 0,
+      "rotation": 0,
+      "value": 0.5,
+      "initial": 0.5,
+      "wires": [
+        {
+          "pin": "A0",
+          "color": "#55ddc4",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    },
+    {
+      "id": "pedal",
+      "label": "Decay",
+      "type": "pot",
+      "x": 420,
+      "y": 0,
+      "rotation": 0,
+      "value": 0.72,
+      "initial": 0.72,
+      "wires": [
+        {
+          "pin": "A1",
+          "color": "#70aeff",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    }
+  ],
+  "view": "Functional",
+  "help": "",
+  "prefs": {
+    "library": false
+  }
+}

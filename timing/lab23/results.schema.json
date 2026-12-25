@@ -1,0 +1,437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "meta",
+    "manifest",
+    "aux_readable",
+    "fit_allowed",
+    "bracket_median",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        1
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "origin",
+        "split",
+        "variant",
+        "image_sha256",
+        "packet_sha256",
+        "board",
+        "board_alias",
+        "revision",
+        "clock_hz",
+        "temperature_c",
+        "uninterrupted",
+        "one_wrap_bound"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "synthetic",
+            "physical-unverified"
+          ]
+        },
+        "split": {
+          "enum": [
+            "calibration",
+            "development",
+            "holdout"
+          ]
+        },
+        "variant": {
+          "enum": [
+            "default",
+            "bypass",
+            "irq",
+            "marker"
+          ]
+        },
+        "image_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "packet_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "board": {
+          "enum": [
+            "seed3",
+            "seed2-dfm"
+          ]
+        },
+        "board_alias": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$"
+        },
+        "clock_hz": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 480000000
+        },
+        "temperature_c": {
+          "type": "number"
+        },
+        "uninterrupted": {
+          "enum": [
+            true
+          ]
+        },
+        "one_wrap_bound": {
+          "enum": [
+            true
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "magic",
+        "schema",
+        "published",
+        "done",
+        "idcode",
+        "cpuid",
+        "ccr",
+        "cpacr",
+        "pll",
+        "pll2frac",
+        "pll2div",
+        "pllcfgr",
+        "d1",
+        "d2",
+        "d3",
+        "rcc",
+        "fmc",
+        "sdtr",
+        "refresh",
+        "core",
+        "hclk",
+        "apb1",
+        "tim2_psc",
+        "tim2_arr",
+        "dwt",
+        "fpccr",
+        "fpscr",
+        "primask",
+        "basepri",
+        "control",
+        "mpu",
+        "voltage"
+      ],
+      "properties": {
+        "magic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "published": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "idcode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "cpuid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "ccr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "cpacr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pll": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pll2frac": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pll2div": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pllcfgr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "d1": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "d2": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "d3": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "rcc": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "fmc": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "sdtr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "refresh": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "core": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "hclk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "apb1": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "tim2_psc": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "tim2_arr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "dwt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "fpccr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "fpscr": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "primask": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "basepri": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "control": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "mpu": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "voltage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "additionalProperties": false
+    },
+    "aux_readable": {
+      "type": "boolean"
+    },
+    "fit_allowed": {
+      "enum": [
+        false
+      ]
+    },
+    "bracket_median": {
+      "type": "number",
+      "minimum": 0
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "sequence",
+          "start",
+          "stop",
+          "timer_start",
+          "timer_stop",
+          "counts",
+          "checksum",
+          "cycles",
+          "timer_ticks",
+          "group",
+          "cpi_mod256",
+          "lsu_mod256",
+          "exc_mod256",
+          "fold_mod256",
+          "adjusted"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "stop": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "timer_start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "timer_stop": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "counts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "checksum": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "cycles": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "timer_ticks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "group": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "cpi_mod256": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "lsu_mod256": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "exc_mod256": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "fold_mod256": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "adjusted": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 288,
+      "maxItems": 288
+    }
+  },
+  "additionalProperties": false
+}

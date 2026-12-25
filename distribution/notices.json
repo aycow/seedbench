@@ -1,0 +1,22 @@
+{
+  "DbcParserLib": "notice-6cb7e1206abc3e0d.txt",
+  "Microsoft.Extensions.ObjectPool": "notice-063fb00320acd6e3.txt",
+  "Newtonsoft.Json": "notice-735118ed1c73e5df.txt",
+  "accesskit": "notice-0963fb4ca6d67378.txt",
+  "accesskit_consumer": "notice-dc74b371b1151682.txt",
+  "accesskit_windows": "notice-dc74b371b1151682.txt",
+  "accesskit_winit": "notice-8796a925a42bda53.txt",
+  "clipboard-win": "notice-1731282dc79ed0e3.txt",
+  "ecolor": "notice-f4c7db978a5db400.txt",
+  "egui": "notice-f4c7db978a5db400.txt",
+  "gl_generator": "notice-a1c9770fb7c5cfb5.txt",
+  "khronos_api": "notice-2708228e0ce054fa.txt",
+  "profiling": "notice-0098c5cb00e3d8f0.txt",
+  "spirv": "notice-bf91a2cd98d7ecc4.txt",
+  "eframe": "notice-f4c7db978a5db400.txt",
+  "egui-wgpu": "notice-f4c7db978a5db400.txt",
+  "egui-winit": "notice-f4c7db978a5db400.txt",
+  "egui_glow": "notice-f4c7db978a5db400.txt",
+  "emath": "notice-f4c7db978a5db400.txt",
+  "epaint": "notice-f4c7db978a5db400.txt"
+}

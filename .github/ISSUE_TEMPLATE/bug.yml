@@ -1,0 +1,28 @@
+name: Bug report
+description: Report an unexpected result or a crash.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What changed?
+      description: Give a minimal sequence of actions, the expected result, the actual result and whether a fresh project behaves differently.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: First symptom
+      description: Quote a short redacted error or give the first incorrect value.
+    validations:
+      required: true

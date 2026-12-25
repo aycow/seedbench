@@ -1,0 +1,28 @@
+name: Physical hardware comparison
+description: Share an existing measurement that differs from emulation.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Measurement conditions
+      description: Describe board revision, voltage and clock assumptions, software version, sample rate, buffer size, input, measurement method, repetitions and uncertainty.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Matched observation
+      description: Report expected and observed values with units. Explain how the emulated input and image match the measured run. Omit device identifiers and recordings.
+    validations:
+      required: true

@@ -1,0 +1,17 @@
+{
+  "identifier": "io.github.aycow.seedbench.review",
+  "app": {
+    "windows": [
+      {
+        "title": "SeedBench QA",
+        "visible": false,
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1050,
+        "minHeight": 640,
+        "backgroundColor": "#101214"
+      }
+    ]
+  },
+  "build": { "beforeBuildCommand": "" }
+}

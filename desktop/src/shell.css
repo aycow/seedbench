@@ -1,0 +1,223 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+header,
+nav,
+footer,
+.status {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  flex: none;
+}
+header {
+  height: 55px;
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  background: #171a1d;
+  position: relative;
+}
+.brand {
+  font-size: 16px;
+  letter-spacing: -0.65px;
+  color: var(--ink);
+  font-weight: 670;
+  padding: 0 5px 0 0;
+}
+.brand svg {
+  width: 26px;
+}
+.projectName {
+  max-width: 17vw;
+  color: var(--ink);
+  gap: 9px;
+}
+.projectName svg {
+  color: var(--dim);
+}
+.file {
+  max-width: 13vw;
+  overflow: hidden;
+  justify-content: start;
+  font-size: 11.5px;
+}
+.transport {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 2px;
+}
+.transport .primary {
+  min-width: 82px;
+  margin-right: 4px;
+  height: 32px;
+}
+.transport .primary svg,
+.transport button:nth-child(2) svg {
+  width: 14px;
+  height: 14px;
+}
+.audioMode {
+  font-size: 12px;
+  color: #c5cdd5;
+}
+nav {
+  height: 43px;
+  background: var(--panel);
+  box-shadow: inset 0 -1px var(--line);
+  gap: 4px;
+  padding-left: 10px;
+}
+nav > button:not(.icon) {
+  height: 100%;
+  padding: 0 16px;
+  border-radius: 0;
+  font-size: 12.5px;
+  gap: 8px;
+}
+nav > button.here {
+  color: var(--a);
+  box-shadow: inset 0 -2px var(--a);
+}
+nav .icon.active {
+  background: transparent;
+  color: #cedae1;
+}
+main {
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+footer {
+  height: 37px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0 10px;
+}
+footer button {
+  font-size: 11.7px;
+  padding: 5px 8px;
+  gap: 7px;
+}
+footer .lucide {
+  width: 15px;
+  height: 15px;
+}
+.status {
+  height: 26px;
+  border-top: 1px solid #272c31;
+  font-size: 11px;
+  color: var(--soft);
+  gap: 16px;
+}
+.status .light {
+  height: 7px;
+  width: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.status .sep {
+  height: 12px;
+  margin: 0;
+}
+.status button {
+  min-height: 20px;
+  padding: 0;
+  font-size: 11px;
+}
+.status .lucide {
+  width: 13px;
+}
+.drawer {
+  display: flex;
+  flex-direction: column;
+  background: #16191c;
+  padding: 6px 18px;
+  position: relative;
+  flex: none;
+  border-top: 1px solid var(--line);
+}
+.resizer {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 100%;
+  height: 7px;
+  cursor: ns-resize;
+}
+.resizer:hover {
+  background: #48d5cb55;
+}
+.log {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  padding: 5px 2px;
+  line-height: 1.5;
+}
+.toast {
+  position: fixed;
+  bottom: 78px;
+  max-width: 68vw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  background: #283139;
+  border: 1px solid #414950;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  z-index: 100;
+  pointer-events: none;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.projectGrid button {
+  justify-content: flex-start;
+  padding: 10px 12px;
+}
+.example {
+  gap: 16px;
+  color: var(--ink);
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.example p {
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+@media (max-width: 1340px) {
+  .transport {
+    position: static;
+    transform: none;
+    margin-left: auto;
+  }
+  .projectName {
+    max-width: 15vw;
+  }
+  header {
+    gap: 3px;
+    padding: 0 10px;
+  }
+  .file {
+    max-width: 12vw;
+  }
+}
+@media (max-width: 1150px) {
+  .file {
+    max-width: 10vw;
+  }
+  .projectName {
+    max-width: 13vw;
+  }
+  .brand {
+    font-size: 14px;
+  }
+}

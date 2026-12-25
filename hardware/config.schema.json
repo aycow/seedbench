@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Daisy Seed2 DFM virtual hardware",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "controls": {
+      "type": "array",
+      "maxItems": 34,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+              },
+              "type": {
+                "enum": [
+                  "input",
+                  "button",
+                  "toggle"
+                ]
+              },
+              "pin": {
+                "type": "string",
+                "pattern": "^(?:D(?:[0-9]|[12][0-9]|3[0-2])|A(?:[0-9]|1[0-3]))$"
+              },
+              "initial": {
+                "type": "boolean"
+              },
+              "active_low": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "pin"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+              },
+              "type": {
+                "enum": [
+                  "adc",
+                  "pot",
+                  "expression"
+                ]
+              },
+              "pin": {
+                "type": "string",
+                "pattern": "^A(?:[0-9]|1[0-3])$"
+              },
+              "initial": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "pin"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+              },
+              "type": {
+                "enum": [
+                  "encoder"
+                ]
+              },
+              "a": {
+                "type": "string",
+                "pattern": "^(?:D(?:[0-9]|[12][0-9]|3[0-2])|A(?:[0-9]|1[0-3]))$"
+              },
+              "b": {
+                "type": "string",
+                "pattern": "^(?:D(?:[0-9]|[12][0-9]|3[0-2])|A(?:[0-9]|1[0-3]))$"
+              },
+              "push": {
+                "type": "string",
+                "pattern": "^(?:D(?:[0-9]|[12][0-9]|3[0-2])|A(?:[0-9]|1[0-3]))$"
+              },
+              "edge_ms": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "a",
+              "b",
+              "push"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+              },
+              "type": {
+                "enum": [
+                  "led"
+                ]
+              },
+              "pin": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?:D(?:[0-9]|[12][0-9]|3[0-2])|A(?:[0-9]|1[0-3]))$"
+                  },
+                  {
+                    "const": "LED"
+                  }
+                ]
+              },
+              "active_low": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "pin"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+              },
+              "type": {
+                "enum": [
+                  "output",
+                  "pwm"
+                ]
+              },
+              "pin": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?:D(?:[0-9]|[12][0-9]|3[0-2])|A(?:[0-9]|1[0-3]))$"
+                  },
+                  {
+                    "const": "LED"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "pin"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "controls",
+    "version"
+  ],
+  "additionalProperties": false
+}

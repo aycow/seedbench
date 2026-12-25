@@ -1,0 +1,25 @@
+[package]
+name = "seedbench-native"
+version = "0.1.0-alpha.1"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+
+[features]
+bundled = []
+
+[[bin]]
+name = "SeedBench"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland", "accesskit"] }
+wgpu = { version = "27", default-features = false, features = ["dx12", "vulkan", "wgsl"] }
+image = { version = "0.25", default-features = false, features = ["webp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "=0.6.2"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_Security", "Win32_System_JobObjects","Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+

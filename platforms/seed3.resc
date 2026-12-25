@@ -1,0 +1,11 @@
+include @peripherals/Startup.cs
+include @peripherals/H7Sai.cs
+include @peripherals/H7StreamDma.cs
+include @audio/Pcm3060.cs
+include @scripts/PollTrace.cs
+mach create "Seed3"
+machine LoadPlatformDescription @platforms/seed3.repl
+sysbus ObservePolling
+echo "DR_IMAGE_BEGIN"
+sysbus LoadELF $elf
+cpu VectorTableOffset 0x08000000

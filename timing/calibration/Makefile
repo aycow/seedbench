@@ -1,0 +1,8 @@
+TARGET = characterization
+CPP_SOURCES = bench.cpp
+LIBDAISY_DIR = ../../.deps/libDaisy
+SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
+APP_TYPE = BOOT_NONE
+LDSCRIPT = $(SYSTEM_FILES_DIR)/STM32H750IB_flash.lds
+C_DEFS = $(EXPERIMENT)
+include $(SYSTEM_FILES_DIR)/Makefile

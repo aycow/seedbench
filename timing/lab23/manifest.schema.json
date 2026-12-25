@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "origin",
+    "split",
+    "variant",
+    "image_sha256",
+    "packet_sha256",
+    "board",
+    "board_alias",
+    "revision",
+    "clock_hz",
+    "temperature_c",
+    "uninterrupted",
+    "one_wrap_bound"
+  ],
+  "properties": {
+    "origin": {
+      "enum": [
+        "synthetic",
+        "physical-unverified"
+      ]
+    },
+    "split": {
+      "enum": [
+        "calibration",
+        "development",
+        "holdout"
+      ]
+    },
+    "variant": {
+      "enum": [
+        "default",
+        "bypass",
+        "irq",
+        "marker"
+      ]
+    },
+    "image_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "packet_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "board": {
+      "enum": [
+        "seed3",
+        "seed2-dfm"
+      ]
+    },
+    "board_alias": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$"
+    },
+    "clock_hz": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 480000000
+    },
+    "temperature_c": {
+      "type": "number"
+    },
+    "uninterrupted": {
+      "enum": [
+        true
+      ]
+    },
+    "one_wrap_bound": {
+      "enum": [
+        true
+      ]
+    }
+  },
+  "additionalProperties": false
+}

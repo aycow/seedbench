@@ -1,0 +1,9 @@
+using "./seed-common.repl"
+
+gpioD:
+    init:
+        OnGPIO 3 true
+        OnGPIO 4 true
+
+// PE6 TX, PE3 RX. Only the 24-bit digital path used by libDaisy v8.1.0.
+codec: Sound.Tac5242 @ sai

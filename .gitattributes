@@ -1,0 +1,7 @@
+# Preserve upstream and firmware source bytes on Windows checkouts.
+* -text
+*.webp binary
+*.png binary
+*.ico binary
+*.blend binary
+*.ttf binary

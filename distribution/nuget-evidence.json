@@ -1,0 +1,261 @@
+{
+  "AtkSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/atksharp/3.24.24.95/atksharp.3.24.24.95.nupkg",
+    "archiveSHA256": "3607566d74e804784455bbcfac57305de8ade626aa6c198d3d0882d233ca9674",
+    "member": "lib/net6.0/AtkSharp.dll",
+    "dllSHA256": "b6786684ccb865d668320d6d81acdd4d065f3eec3a5775fad81018fc2e1ecb79",
+    "expression": null
+  },
+  "CairoSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/cairosharp/3.24.24.95/cairosharp.3.24.24.95.nupkg",
+    "archiveSHA256": "c9c760990c90d6e4ac848ffdb8c6aa9f9381c5117c4400dfe139ff4e9b44d815",
+    "member": "lib/net6.0/CairoSharp.dll",
+    "dllSHA256": "b465b4ecb904c86400f9973be41b887f03ca2f149611c6cb88124f69f8c40132",
+    "expression": null
+  },
+  "GdkSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gdksharp/3.24.24.95/gdksharp.3.24.24.95.nupkg",
+    "archiveSHA256": "3588c00e0646f535100c86624925c30318f93f25ff07ba0a468f5ff0ec9be2f2",
+    "member": "lib/net6.0/GdkSharp.dll",
+    "dllSHA256": "f9feb6b9fad157b8b9bd620b7b2b2c24068ea166e697cc6a8f680b53609d4fa9",
+    "expression": null
+  },
+  "GioSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/giosharp/3.24.24.95/giosharp.3.24.24.95.nupkg",
+    "archiveSHA256": "e531f1e1a7f93e084f9d0c57767b02fb0b55728b2587ed3adfa5a407515a3d88",
+    "member": "lib/net6.0/GioSharp.dll",
+    "dllSHA256": "f8a53d213be73a255178a9694f339af50f82c8a4d7056eaee1363380e5c5882d",
+    "expression": null
+  },
+  "GirCore.GLib-2.0/0.7.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gircore.glib-2.0/0.7.0/gircore.glib-2.0.0.7.0.nupkg",
+    "archiveSHA256": "bb78f09fb7d038d1b83388b8817ea0951d732a7d89348d394227857f51ac6b2b",
+    "member": "lib/net10.0/GLib-2.0.dll",
+    "dllSHA256": "8d4735566134c9cbf83ed90e8a6ed9e64ef22994428e1762973382e0f4d0f1bd",
+    "expression": "MIT"
+  },
+  "GirCore.GObject-2.0/0.7.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gircore.gobject-2.0/0.7.0/gircore.gobject-2.0.0.7.0.nupkg",
+    "archiveSHA256": "6e60878743728c6f18ba6082236cd1f25adbea5843eae17732c03db44d5a5880",
+    "member": "lib/net10.0/GObject-2.0.dll",
+    "dllSHA256": "ee8fddbcff9dd8db7a44246e0c54e44136df2c358a8ff5e48161408f61f92b58",
+    "expression": "MIT"
+  },
+  "GirCore.Gst-1.0/0.7.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gircore.gst-1.0/0.7.0/gircore.gst-1.0.0.7.0.nupkg",
+    "archiveSHA256": "5f151c160ce1b43d582a33fdbc5d70fe896864e6519413c7d403b47009285af9",
+    "member": "lib/net10.0/Gst-1.0.dll",
+    "dllSHA256": "776feb6f8ecd3a25f81da7b9a3e5668ddf05c24fa48cfeed11ed83039bf90af3",
+    "expression": "MIT"
+  },
+  "GirCore.GstApp-1.0/0.7.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gircore.gstapp-1.0/0.7.0/gircore.gstapp-1.0.0.7.0.nupkg",
+    "archiveSHA256": "b8a4a09a36785b01b1a6d2992a87dc5cc3daf7d50ed551d15fb399760a84b34e",
+    "member": "lib/net10.0/GstApp-1.0.dll",
+    "dllSHA256": "1309b0fe6cb47aa597d53e913d61401a7a329cc4695c5ba3208281098bc7a7e1",
+    "expression": "MIT"
+  },
+  "GirCore.GstBase-1.0/0.7.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gircore.gstbase-1.0/0.7.0/gircore.gstbase-1.0.0.7.0.nupkg",
+    "archiveSHA256": "5990bf5bfcec4458b18e861bd7d3edb449cac38db69fba990be76758b72009bf",
+    "member": "lib/net10.0/GstBase-1.0.dll",
+    "dllSHA256": "09efc1aa1e35bd79b1ba18a29437aecd4f5824975fe2c83d9e2add338b2ab675",
+    "expression": "MIT"
+  },
+  "GLibSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/glibsharp/3.24.24.95/glibsharp.3.24.24.95.nupkg",
+    "archiveSHA256": "d690d190aa1423d7cb2417130360c196955c7099761b201d2fe54a8ec15bb6d0",
+    "member": "lib/net6.0/GLibSharp.dll",
+    "dllSHA256": "b030e6128c311a2c6cca710493583b7198352fd7b237e88ca55e8a7b2eb1c238",
+    "expression": null
+  },
+  "GtkSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/gtksharp/3.24.24.95/gtksharp.3.24.24.95.nupkg",
+    "archiveSHA256": "b01be4e4471fda2e9cd9f6158cc055a17cf423a225b9c396784d9ccd91fd4078",
+    "member": "lib/net6.0/GtkSharp.dll",
+    "dllSHA256": "a9a15d8af8a483992a0aa534b9b63a6babb213fc71e0c8a5143c80589a7f66e9",
+    "expression": null
+  },
+  "K4os.Compression.LZ4/1.3.8": {
+    "url": "https://api.nuget.org/v3-flatcontainer/k4os.compression.lz4/1.3.8/k4os.compression.lz4.1.3.8.nupkg",
+    "archiveSHA256": "3a64f72703b8aa99190cbed7aa216a642cb1c928fae2cf6dfa65dc3754fe2320",
+    "member": "lib/net6.0/K4os.Compression.LZ4.dll",
+    "dllSHA256": "e282aadc2353b864fe95cd5fb525a1a093d99a30a5bf2530b7ab831d56179816",
+    "expression": null
+  },
+  "Microsoft.CodeAnalysis.Common/5.0.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.codeanalysis.common/5.0.0/microsoft.codeanalysis.common.5.0.0.nupkg",
+    "archiveSHA256": "83800bbc148dc8712649bd65e5316d596ef31248919a1a8bc785d666ef6caf65",
+    "member": "lib/net9.0/Microsoft.CodeAnalysis.dll",
+    "dllSHA256": "10f489db67b8ac7489e58d392166c928302ba5698506dd652311da5d89f0a0f8",
+    "expression": "MIT"
+  },
+  "Microsoft.CodeAnalysis.CSharp/5.0.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.codeanalysis.csharp/5.0.0/microsoft.codeanalysis.csharp.5.0.0.nupkg",
+    "archiveSHA256": "72d042910185a47ff14f9ad1137c626eef58c4f0f5d3c46e0b86b8676e64a06f",
+    "member": "lib/net9.0/Microsoft.CodeAnalysis.CSharp.dll",
+    "dllSHA256": "36f5ac8da30a6107f53a2ca6509b61e284c08eb59aa1b22956d4e200e4514aa5",
+    "expression": "MIT"
+  },
+  "NaCl.Net/0.1.13": {
+    "url": "https://api.nuget.org/v3-flatcontainer/nacl.net/0.1.13/nacl.net.0.1.13.nupkg",
+    "archiveSHA256": "672f5c90fc6b05c2b2df5836a4a739bb1176da36b2c376666ebbc3056dcc2259",
+    "member": "lib/netstandard2.1/NaCl.dll",
+    "dllSHA256": "d4a491bcdfcf92bc438ec29ed88cc5a52a81d14592bbb2897aeaf53826093935",
+    "expression": "MPL-2.0"
+  },
+  "NetMQ/4.0.4.5": {
+    "url": "https://api.nuget.org/v3-flatcontainer/netmq/4.0.4.5/netmq.4.0.4.5.nupkg",
+    "archiveSHA256": "8b1fb6282d2aac02ce468b6cc59e1d8bf1f1a28ab25a8527756805bccbbfc5b3",
+    "member": "lib/net10.0/NetMQ.dll",
+    "dllSHA256": "fab9560942acea8c4d5d07cfe116741f21cb5a9b6ac2ff1a9ba609f48c128f01",
+    "expression": null
+  },
+  "PangoSharp/3.24.24.95": {
+    "url": "https://api.nuget.org/v3-flatcontainer/pangosharp/3.24.24.95/pangosharp.3.24.24.95.nupkg",
+    "archiveSHA256": "62196d233d638ac26a476671bdb632d326e2e281b0eaa4764a48c5ff66968814",
+    "member": "lib/net6.0/PangoSharp.dll",
+    "dllSHA256": "33223839e267a0e6cdfcda6a8a03ca3a5fe04f4f60a456c3c6f0ef84da3e33db",
+    "expression": null
+  },
+  "runtime.win-x64.runtime.native.System.Data.SqlClient.sni/4.4.0": {
+    "url": "https://api.nuget.org/v3-flatcontainer/runtime.win-x64.runtime.native.system.data.sqlclient.sni/4.4.0/runtime.win-x64.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg",
+    "archiveSHA256": "1e85ca18192e7b44494f5499c409625664f9adb7d4df10fc987f217c2bd1c704",
+    "member": "runtimes/win-x64/native/sni.dll",
+    "dllSHA256": "68705c4ef9ab818f2956a78e05f3fefce501a1448793b073b46110beb49b47d6",
+    "expression": null
+  },
+  "System.ComponentModel.Composition/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.componentmodel.composition/10.0.14/system.componentmodel.composition.10.0.14.nupkg",
+    "archiveSHA256": "6265fd41d5cc5a9dc4f39ef95d7f8427a99eecc9c4a9cd6f51b6087371a485d7",
+    "member": "lib/net10.0/System.ComponentModel.Composition.dll",
+    "dllSHA256": "9e5cdf4cab487f27fb5baa8a199715d7fb59b55805898c4b8e0e5a792381437a",
+    "expression": "MIT"
+  },
+  "System.ComponentModel.Composition.Registration/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.componentmodel.composition.registration/10.0.14/system.componentmodel.composition.registration.10.0.14.nupkg",
+    "archiveSHA256": "43b3240a9f7cc6a7b93900acf77585749fc195bd010d8cc294bb3e84d20e9010",
+    "member": "lib/net10.0/System.ComponentModel.Composition.Registration.dll",
+    "dllSHA256": "dc7c20d25f12668321919406234da7226007505207778bd6cc73ef13a47b747c",
+    "expression": "MIT"
+  },
+  "System.Data.Odbc/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.data.odbc/10.0.14/system.data.odbc.10.0.14.nupkg",
+    "archiveSHA256": "d0fe073bf8bcd7d0ef56d8c3db3071f7607c4b3ef3627cd06f9d09c79eca2432",
+    "member": "runtimes/win/lib/net10.0/System.Data.Odbc.dll",
+    "dllSHA256": "e5b58b051fa474dd59adf6fb405d980caa974dd7519ef279824fae43df412192",
+    "expression": "MIT"
+  },
+  "System.Data.OleDb/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.data.oledb/10.0.14/system.data.oledb.10.0.14.nupkg",
+    "archiveSHA256": "fcf4e3aacd5ffe03c26ca781368aa6fdc4a4fecb0c38a5f94a634213ff7b12da",
+    "member": "runtimes/win/lib/net10.0/System.Data.OleDb.dll",
+    "dllSHA256": "fc564557560bf3cf919f0570bc32587f2e388651fabd745ec9f6582a30dafdd4",
+    "expression": "MIT"
+  },
+  "System.Data.SqlClient/4.9.1": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.data.sqlclient/4.9.1/system.data.sqlclient.4.9.1.nupkg",
+    "archiveSHA256": "8ec8cb175a688d300897239f8a764b59cc0ec542a35792d41c68c0b4e62deda3",
+    "member": "runtimes/win/lib/net8.0/System.Data.SqlClient.dll",
+    "dllSHA256": "9d864a90b92bded2e59baf4a4bf37c6d3aca31316c8918e062d18995a895bfcc",
+    "expression": "MIT"
+  },
+  "System.DirectoryServices.AccountManagement/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.directoryservices.accountmanagement/10.0.14/system.directoryservices.accountmanagement.10.0.14.nupkg",
+    "archiveSHA256": "27b56b7187b182db07c3b82b7d365215b637d492d9c5728c78875990454e689d",
+    "member": "runtimes/win/lib/net10.0/System.DirectoryServices.AccountManagement.dll",
+    "dllSHA256": "c979079205544823051d6dd8bffe4a739a1d9af1bfaf7374ca21cf2ee4c2bbb4",
+    "expression": "MIT"
+  },
+  "System.DirectoryServices.Protocols/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.directoryservices.protocols/10.0.14/system.directoryservices.protocols.10.0.14.nupkg",
+    "archiveSHA256": "f4da7a9dbf9d54303a37ec619277a38fb5d0448319fa37fad8667f28231bc8c0",
+    "member": "runtimes/win/lib/net10.0/System.DirectoryServices.Protocols.dll",
+    "dllSHA256": "1ec1748a6f2a758f878fb8233041b2f631f6dae91a68025bf62dde8ddd651e16",
+    "expression": "MIT"
+  },
+  "System.IO.Ports/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.io.ports/10.0.14/system.io.ports.10.0.14.nupkg",
+    "archiveSHA256": "1b5341f39c992bc148e556a0a70b931fa37aef452a50e76f34f8d1242b5db5fa",
+    "member": "runtimes/win/lib/net10.0/System.IO.Ports.dll",
+    "dllSHA256": "ef527691055f32e8257dac99431cb80c93d8be017688739a19564ab7bfc497b8",
+    "expression": "MIT"
+  },
+  "System.Management/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.management/10.0.14/system.management.10.0.14.nupkg",
+    "archiveSHA256": "6261bd1cd3251401d57384971a39ac953faeea13176c819899794b3850f0d010",
+    "member": "runtimes/win/lib/net10.0/System.Management.dll",
+    "dllSHA256": "45005dfe94f1105848860366414164084d4de0a3075bd97888fe1df6be5bdfa7",
+    "expression": "MIT"
+  },
+  "System.Reflection.Context/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.reflection.context/10.0.14/system.reflection.context.10.0.14.nupkg",
+    "archiveSHA256": "f1beca635c44d53e739d4038e68834cabe13d3e9019ca7db6a625542a46a531b",
+    "member": "lib/net10.0/System.Reflection.Context.dll",
+    "dllSHA256": "ff5822112696d53eb2ced7a839a59ea36309cb36ef99b58643a687ca3a41412c",
+    "expression": "MIT"
+  },
+  "System.Runtime.Caching/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.runtime.caching/10.0.14/system.runtime.caching.10.0.14.nupkg",
+    "archiveSHA256": "bbf4ff2372f0038bb1ccc21f93e847bc3a2d0822e033abeba6714d706940bd4c",
+    "member": "runtimes/win/lib/net10.0/System.Runtime.Caching.dll",
+    "dllSHA256": "fa1b9ed0b2a1da04080ca342c5f216f8c2305595fa038d28b7019f44e0d9ba39",
+    "expression": "MIT"
+  },
+  "System.ServiceModel.Http/8.1.2": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.servicemodel.http/8.1.2/system.servicemodel.http.8.1.2.nupkg",
+    "archiveSHA256": "1b1b2f819d323d19e60cd79fcc627e91b90c7578444207c75ba1c89ba6b9de76",
+    "member": "lib/net8.0/System.ServiceModel.Http.dll",
+    "dllSHA256": "0fa24d7da9b0189622ea983590d488b5e8473dac7eab76b34ab2268e4bed8f32",
+    "expression": "MIT"
+  },
+  "System.ServiceModel.NetFramingBase/8.1.2": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.servicemodel.netframingbase/8.1.2/system.servicemodel.netframingbase.8.1.2.nupkg",
+    "archiveSHA256": "14de81690c7999acdd2886547c849298183d089abe71663ba2e462d9d193feb9",
+    "member": "lib/net8.0/System.ServiceModel.NetFramingBase.dll",
+    "dllSHA256": "9a7061b5102a252f6883cee596ce97b3dec4f7104287e88ee03712070fcfcc92",
+    "expression": "MIT"
+  },
+  "System.ServiceModel.NetTcp/8.1.2": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.servicemodel.nettcp/8.1.2/system.servicemodel.nettcp.8.1.2.nupkg",
+    "archiveSHA256": "86fd8f9e6bb4c9eed018d30eeca457b80d45c00732ce910dca957697e71670b1",
+    "member": "lib/net8.0/System.ServiceModel.NetTcp.dll",
+    "dllSHA256": "3ef2c1ddc987d3050238bc6660f463be97f4f73a41d7e1d6990c1dcb81aa7918",
+    "expression": "MIT"
+  },
+  "System.ServiceModel.Primitives/10.0.652802": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.servicemodel.primitives/10.0.652802/system.servicemodel.primitives.10.0.652802.nupkg",
+    "archiveSHA256": "1de4d98b6a09264abd1a97c0601a7c800d1c2d988a98527afec8edaaf5e30822",
+    "member": "lib/net10.0/System.ServiceModel.Primitives.dll",
+    "dllSHA256": "b20cb0dd2543955fa35457df8334577d0a8ba083b090ce5e146878e0127418b2",
+    "expression": "MIT"
+  },
+  "System.ServiceModel.Syndication/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.servicemodel.syndication/10.0.14/system.servicemodel.syndication.10.0.14.nupkg",
+    "archiveSHA256": "fac58627756a1197252e450081e0a7c6d10a3d0966bd4774c21e2e7c3b750123",
+    "member": "lib/net10.0/System.ServiceModel.Syndication.dll",
+    "dllSHA256": "ac1af9ebd8fef532597f572caafa35fc0d1c47e356150f5484260f4155321210",
+    "expression": "MIT"
+  },
+  "System.ServiceProcess.ServiceController/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.serviceprocess.servicecontroller/10.0.14/system.serviceprocess.servicecontroller.10.0.14.nupkg",
+    "archiveSHA256": "17a6d93739c8caa56f538c37a54378f10338026122f30fd7e6652040027e0bcb",
+    "member": "runtimes/win/lib/net10.0/System.ServiceProcess.ServiceController.dll",
+    "dllSHA256": "39eac7ae10e2fb8914c27b741d1794fa557ae46ff60efdb78d418aa43203bf77",
+    "expression": "MIT"
+  },
+  "System.Speech/10.0.14": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.speech/10.0.14/system.speech.10.0.14.nupkg",
+    "archiveSHA256": "8954c96ca2d8b8987344fff25128d3391dee0aee604e36f15e538209e2d2042d",
+    "member": "runtimes/win/lib/net10.0/System.Speech.dll",
+    "dllSHA256": "75861292d8d9f7354c6bb379615a5090e1957f53a5f9ae3c775e46ebd256957f",
+    "expression": "MIT"
+  },
+  "System.Web.Services.Description/8.1.2": {
+    "url": "https://api.nuget.org/v3-flatcontainer/system.web.services.description/8.1.2/system.web.services.description.8.1.2.nupkg",
+    "archiveSHA256": "922df98f3bf7575723020299557fafc73d2a3e7a6818d99e7fcc105cab37b548",
+    "member": "lib/netstandard2.0/System.Web.Services.Description.dll",
+    "dllSHA256": "2243b61900d3b7b30ab6751970aadf04d490507ad0d74dbec05db5f86de0cbfc",
+    "expression": "MIT"
+  }
+}

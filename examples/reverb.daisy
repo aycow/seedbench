@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Fixed reverb",
+  "board": "seed3",
+  "firmware": "example:reverb",
+  "hash": "",
+  "audioFile": "demo",
+  "grid": true,
+  "tail": 48000,
+  "frames": 512,
+  "blocks": 4,
+  "parts": [],
+  "view": "Functional",
+  "help": "",
+  "prefs": {
+    "library": false
+  }
+}

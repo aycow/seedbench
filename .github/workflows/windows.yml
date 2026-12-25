@@ -1,0 +1,37 @@
+name: Windows source build
+'on':
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    env:
+      CARGO_BUILD_JOBS: '3'
+      RUSTUP_TOOLCHAIN: 1.98.0-x86_64-pc-windows-msvc
+      PYTHONUTF8: '1'
+      CARGO_HOME: ${{ github.workspace }}/.deps/cargo
+      CARGO_TARGET_DIR: ${{ github.workspace }}/out/cargo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+          architecture: x64
+      - run: ./.github/windows-make.ps1
+      - run: rustup toolchain install "$env:RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+      - run: python scripts/bootstrap.py
+      - run: python scripts/check_source.py
+      - run: python scripts/check_docs.py --schema
+      - run: python scripts/desktop.py build
+      - run: python scripts/test.py --without-examples
+      - run: cargo clippy --offline --locked --manifest-path desktop-native/Cargo.toml --all-targets
+      - name: Explain excluded workloads
+        run: |
+          Write-Output 'No firmware SDK or Windows packaging inputs downloaded. Run integration and archive tests locally with approved inputs.'

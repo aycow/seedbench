@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "name": "Gain & bypass",
+  "board": "seed3",
+  "firmware": "example:controls",
+  "hash": "",
+  "audioFile": "demo",
+  "grid": true,
+  "tail": 96,
+  "frames": 512,
+  "blocks": 4,
+  "parts": [
+    {
+      "id": "gain",
+      "label": "Gain",
+      "type": "pot",
+      "x": -398,
+      "y": 0,
+      "rotation": 0,
+      "value": 0.5,
+      "initial": 0.5,
+      "wires": [
+        {
+          "pin": "A0",
+          "color": "#55ddc4",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    },
+    {
+      "id": "pedal",
+      "label": "Expression",
+      "type": "expression",
+      "x": -398,
+      "y": 176,
+      "rotation": 0,
+      "value": 1,
+      "initial": 1,
+      "wires": [
+        {
+          "pin": "A1",
+          "color": "#70aeff",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    },
+    {
+      "id": "bypass",
+      "label": "Bypass",
+      "type": "toggle",
+      "x": 398,
+      "y": 176,
+      "rotation": 0,
+      "value": false,
+      "initial": false,
+      "wires": [
+        {
+          "pin": "D0",
+          "color": "#f6b85e",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    },
+    {
+      "id": "signal",
+      "label": "Signal",
+      "type": "led",
+      "x": -398,
+      "y": -176,
+      "rotation": 0,
+      "value": false,
+      "initial": false,
+      "wires": [
+        {
+          "pin": "D5",
+          "color": "#b7dc74",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    },
+    {
+      "id": "dial",
+      "label": "Encoder",
+      "type": "encoder",
+      "x": 398,
+      "y": -176,
+      "rotation": 0,
+      "value": 0,
+      "initial": 0,
+      "wires": [
+        {
+          "pin": "D2",
+          "color": "#c5a0ff",
+          "orthogonal": false,
+          "points": []
+        },
+        {
+          "pin": "D3",
+          "color": "#ff8179",
+          "orthogonal": false,
+          "points": []
+        },
+        {
+          "pin": "D4",
+          "color": "#b7dc74",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    },
+    {
+      "id": "mute",
+      "label": "Mute",
+      "type": "button",
+      "x": 398,
+      "y": 0,
+      "rotation": 0,
+      "value": false,
+      "initial": false,
+      "wires": [
+        {
+          "pin": "D1",
+          "color": "#ff8179",
+          "orthogonal": false,
+          "points": []
+        }
+      ]
+    }
+  ],
+  "view": "Functional",
+  "help": "",
+  "prefs": {
+    "library": false
+  }
+}

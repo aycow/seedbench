@@ -1,0 +1,28 @@
+name: Documentation issue
+description: Flag a missing step or inaccurate explanation.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep reports public-safe. Use minimal original examples. Omit firmware binaries, recordings, traces, account details and personal paths. Handle security concerns privately under SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: Include the app version or source revision and OS. For a proposal, describe the intended platform.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Guide and section
+      description: Name or link the page. Describe the first step that differed from what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Suggested improvement
+      description: What did you expect? Mention any prerequisite or alternative wording that would have helped.
+    validations:
+      required: true

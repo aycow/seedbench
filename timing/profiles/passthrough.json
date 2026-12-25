@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "processor": "STM32H750xB",
+  "hse_hz": 16000000,
+  "prior": "gcc",
+  "pair_simple": true,
+  "redirect_ticks": null,
+  "cache": "cold",
+  "line_bytes": 32,
+  "i_sets": 256,
+  "i_ways": 2,
+  "d_sets": 128,
+  "d_ways": 4,
+  "replacement": "lru",
+  "mpu": "libDaisy-v8-assumed",
+  "bus": "separate",
+  "sdram": "MSA-conditional",
+  "sdclk_hz": 100000000,
+  "refresh": "counter",
+  "qspi": "EB-first",
+  "calibration": null,
+  "relocate": {
+    "symbol": "_Z7ProcessPKPKfPPfj",
+    "to": 4096
+  }
+}

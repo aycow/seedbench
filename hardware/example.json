@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "controls": [
+    {"id":"gain","type":"pot","pin":"A0","initial":0.5},
+    {"id":"pedal","type":"expression","pin":"A1","initial":0.5},
+    {"id":"bypass","type":"toggle","pin":"D0"},
+    {"id":"mute","type":"button","pin":"D1"},
+    {"id":"dial","type":"encoder","a":"D2","b":"D3","push":"D4","edge_ms":3},
+    {"id":"bypassLED","type":"led","pin":"LED"},
+    {"id":"signal","type":"output","pin":"D5"},
+    {"id":"pulse","type":"pwm","pin":"D6"}
+  ]
+}
