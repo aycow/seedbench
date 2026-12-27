@@ -1,6 +1,7 @@
 [CmdletBinding()]
-param([switch]$NegativePoll, [string]$Out = 'out/m33', [string]$QueueDir = $PSScriptRoot)
+param([switch]$NegativePoll, [string]$Out = 'out/m33', [string]$QueueDir)
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($QueueDir)) { $QueueDir = $PSScriptRoot }
 $vs = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$vs) { throw 'MSVC x64 tools required' }
 $dir = [IO.Path]::GetFullPath((Join-Path (Get-Location) $Out))

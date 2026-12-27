@@ -177,7 +177,7 @@ fn title(ui: &mut Ui, s: &str) {
     ui.label(RichText::new(s).strong().size(16.));
 }
 fn hint(ui: &mut Ui, s: impl ToString) {
-    ui.label(RichText::new(s.to_string()).size(13.).color(DIM));
+    ui.add(Label::new(RichText::new(s.to_string()).size(13.).color(DIM)).wrap());
 }
 fn tabs(ui: &mut Ui, active: &mut usize, labels: &[&str]) -> bool {
     let old = *active;

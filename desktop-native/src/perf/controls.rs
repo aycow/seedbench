@@ -91,17 +91,41 @@ pub(super) fn phase(s: &str) -> &str {
 }
 pub(super) fn empty(ui: &mut Ui, busy: bool, legacy: bool) {
     ui.add_space((ui.available_height() * 0.13).clamp(8., 120.));
-    ui.vertical_centered(|ui|{
-        let (r,_)=ui.allocate_exact_size(vec2(180.,122.),Sense::hover());
-        let p=ui.painter_at(r);
-        let c=r.center()+vec2(0.,8.);
-        for i in 0..=32{
-            let angle=Vec2::angled(std::f32::consts::PI*(0.8+1.4*i as f32/32.));
-            line(&p,c+angle*49.,c+angle*if i%4==0{59.}else{53.},1.5,if i%4==0{DIM}else{STRONG});
+    ui.vertical_centered(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(180., 122.), Sense::hover());
+        let p = ui.painter_at(r);
+        let c = r.center() + vec2(0., 8.);
+        for i in 0..=32 {
+            let angle = Vec2::angled(std::f32::consts::PI * (0.8 + 1.4 * i as f32 / 32.));
+            line(
+                &p,
+                c + angle * 49.,
+                c + angle * if i % 4 == 0 { 59. } else { 53. },
+                1.5,
+                if i % 4 == 0 { DIM } else { STRONG },
+            );
         }
-        glyph(&p,c,3,TEAL);
-        ui.heading(if busy{"Analyzing a separate execution"}else{"Explore your firmware’s processing demand"});
-        hint(ui,if busy{"Switch workspaces while the analyzer runs, or press Escape to cancel."}else if legacy{"Original trace capture   ·   Hardware headroom unavailable"}else{"Analyze Performance starts a fresh virtual boot. The estimate covers the selected audio scope."});
-        if !busy&&!legacy{hint(ui,"Seed3 internal   ·   400 MHz   ·   Experimental offline calibration");}
+        glyph(&p, c, 3, TEAL);
+        ui.heading(if busy {
+            "Analyzing a separate execution"
+        } else {
+            "Explore your firmware’s processing demand"
+        });
+        hint(
+            ui,
+            if busy {
+                "Switch workspaces while the analyzer runs, or press Escape to cancel."
+            } else if legacy {
+                "Original trace capture   ·   Hardware headroom unavailable"
+            } else {
+                "Analyze Performance boots a fresh board for the selected audio scope."
+            },
+        );
+        if !busy && !legacy {
+            hint(
+                ui,
+                "Seed3 internal   ·   400 MHz   ·   Experimental offline calibration",
+            );
+        }
     });
 }
