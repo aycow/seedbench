@@ -55,7 +55,7 @@ def main():
         "--upgrade", "--require-hashes", "--target", WHEELS,
         "-r", "distribution/requirements-win64.txt", pin["url"] + "#sha256=" + pin["sha256"])
     run(PYTHON, "-B", "-c", "import capstone,jsonschema,numpy,pefile,psutil")
-    for crate in ("desktop-native", "timing"):
+    for crate in ("desktop-native", "timing", "study31/model"):
         run("cargo", "fetch", "--locked", "--target", "x86_64-pc-windows-msvc",
             "--manifest-path", f"{crate}/Cargo.toml")
     if args.examples:

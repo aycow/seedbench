@@ -6,7 +6,7 @@ Run compiled ARM firmware in Renode, wire virtual controls and send a stereo WAV
 
 ![SeedBench Workbench with a wired Daisy Seed3, Gain knob, expression pedal, encoder, switches and Signal LED](docs/images/hero.webp)
 
-**v0.1.0-alpha.1** · Experimental developer alpha · Windows 11 x64 · Source only · [Apache-2.0](LICENSE)
+**Development snapshot** · Experimental developer alpha · Windows 11 x64 · Source only · [Apache-2.0](LICENSE)
 
 [Build from source](docs/development/building.md) · [First project](docs/getting-started/first-project.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility/firmware.md) · [Contributing](CONTRIBUTING.md)
 
@@ -47,7 +47,7 @@ Use a trusted, little-endian 32-bit ARM ELF. Internal flash is the simplest rout
 | [Audio](docs/user-guide/audio.md) | [Performance](docs/user-guide/performance.md) |
 |---|---|
 | ![Stereo input and processed output in Audio](docs/images/audio.webp) | ![Experimental demand gauge and evidence status in Performance](docs/images/performance.webp) |
-| Render stereo WAV files. Compare waveforms, spectra and levels, then export the result. | Capture an execution, rank functions and investigate pipeline, cache and DMA costs. Estimates are uncalibrated. |
+| Render stereo WAV files. Compare waveforms, spectra and levels, then export the result. | Capture an execution, rank functions and investigate pipeline, cache and DMA costs. Selected workloads support experimental calibrated estimates. |
 
 | [Memory](docs/user-guide/memory.md) | [Debug](docs/user-guide/debugging.md) |
 |---|---|
@@ -67,8 +67,8 @@ A local Python worker supervises Renode. Its virtual codec feeds stereo samples 
 ## Current limits
 
 - **Hardware** · [Board profiles](docs/compatibility/boards.md) cover selected paths. Full bootloader execution, USB enumeration and device flashing are unsupported.
-- **Audio** · Offline rendering accepts 48 kHz stereo PCM16 WAV files up to ten seconds. Buffered streaming is experimental and can fall behind. The native desktop keeps physical audio devices off.
-- **Timing** · Missing device costs can affect the [experimental model](docs/development/timing-model.md). Physical calibration is pending. A low modeled demand cannot establish hardware headroom or a safe deadline.
+- **Audio** · Offline rendering accepts 48 kHz stereo PCM16 WAV files up to 120 seconds. [Live monitoring](docs/user-guide/audio.md) is opt-in and experimental. Dropouts can occur and physical round-trip latency is unverified.
+- **Timing** · Missing device costs can affect the [experimental model](docs/development/timing-model.md). Calibration covers selected Seed3 workloads and excludes physical SDRAM timing. A low modeled demand cannot establish hardware headroom or a safe deadline.
 - **Platform** · The native build targets Windows 11 x64. See [platform limits](docs/compatibility/limitations.md) and [startup troubleshooting](docs/getting-started/troubleshooting.md). Load only trusted files. Emulation runs with local user permissions.
 
 ## Contribute

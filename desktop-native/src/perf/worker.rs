@@ -36,6 +36,7 @@ pub(super) enum Work {
 }
 pub(super) struct Record {
     pub data: Arc<Value>,
+    pub series: Option<contract::Series>,
     pub trace: Option<PathBuf>,
     temp: Option<Temp>,
     pub label: String,
@@ -302,6 +303,13 @@ fn execute(mut req: Value, alt: bool, cancel: &AtomicBool, notify: impl Fn(Strin
             }
             return Ok(Reply::Storage(stop));
         }
+        if s["phase"] == "capture"
+            && s["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("timed out after"))
+        {
+            return Err("Firmware capture timed out. Close other workloads and retry Quick. If this repeats, check the firmware and diagnostics.".into());
+        }
         return Err(format!(
             "Analysis stopped · {}",
             s["message"]
@@ -317,11 +325,15 @@ fn execute(mut req: Value, alt: bool, cancel: &AtomicBool, notify: impl Fn(Strin
     notify("Opening verified report".into());
     let mut r = bounded(&dir.join("report.json"), 16 << 20)?;
     validate(&r)?;
+    let series = contract::read(&r)?;
+    if req["m30"] == true && series.is_none() {
+        return Err("Missing M30 screening report. Check the installed analyzer.".into());
+    }
     evidence::annotate(&mut r);
     if req["expected"].is_string() && r["firmware"] != req["expected"] {
         return Err("The firmware changed. Reload it before analyzing.".into());
     }
-    r["desktop"] = json!({"version":env!("CARGO_PKG_VERSION"),"panel":req["hardware"],"input":req["input"],"created":identity()});
+    r["desktop"] = json!({"version":env!("CARGO_PKG_VERSION"),"panel":req["hardware"],"input":req["input"],"created":identity(),"preset":req["preset"]});
     let label = r["session"]["firmware_filename"]
         .as_str()
         .map(str::to_owned)
@@ -329,6 +341,7 @@ fn execute(mut req: Value, alt: bool, cancel: &AtomicBool, notify: impl Fn(Strin
     let trace = dir.join("capture.dtrace");
     Ok(Reply::Report(
         Arc::new(Record {
+            series,
             data: Arc::new(r),
             label,
             temp: Some(guard),
@@ -352,6 +365,7 @@ fn work(task: Work, cancel: &AtomicBool, notify: impl Fn(String)) -> Res<Reply> 
         Work::Load(p, alt) => {
             let mut r = bounded(&p, 16 << 20)?;
             validate(&r)?;
+            let series = contract::read(&r)?;
             evidence::annotate(&mut r);
             let label = r["session"]["firmware_filename"]
                 .as_str()
@@ -368,6 +382,7 @@ fn work(task: Work, cancel: &AtomicBool, notify: impl Fn(String)) -> Res<Reply> 
                 .transpose()?;
             return Ok(Reply::Report(
                 Arc::new(Record {
+                    series,
                     data: Arc::new(r),
                     label,
                     trace,
@@ -440,7 +455,12 @@ impl Analyzer {
         let stop = Arc::new(AtomicBool::new(false));
         let c = stop.clone();
         let handle = thread::spawn(move || {
+            let updates = std::cell::Cell::new(0);
             let r = work(task, &c, |s| {
+                if updates.get() >= 64 {
+                    return;
+                }
+                updates.set(updates.get() + 1);
                 let _ = tx.send(Ok(Reply::Stage(s)));
                 ctx.request_repaint();
             })
@@ -466,7 +486,8 @@ impl Analyzer {
             let r = match f.rx.try_recv() {
                 Ok(x) => x,
                 Err(mpsc::TryRecvError::Empty) => {
-                    ctx.request_repaint_after(Duration::from_millis(100));
+                    // Phase changes and completion wake the UI immediately.
+                    ctx.request_repaint_after(Duration::from_millis(333));
                     break;
                 }
                 _ => Err("Analysis worker disconnected".into()),
@@ -479,6 +500,7 @@ impl Analyzer {
             self.last_ms = f.start.elapsed().as_millis() as u64;
             self.flight = None;
             if stopped {
+                distribution::mark("analysis-cancelled");
                 self.message = "Analysis cancelled".into();
                 break;
             }
@@ -491,12 +513,25 @@ impl Analyzer {
                 }
                 Ok(Reply::Report(a, true)) => {
                     self.other = Some(a);
+                    self.ws.page = 5;
+                    self.ws.pane = 1;
                     self.page = 4;
                     self.sub = 2;
                 }
                 Ok(Reply::Report(a, false)) => {
+                    distribution::mark("analysis-complete");
                     self.profile = a.data["scenario"].clone();
                     self.name = a.label.clone();
+                    self.trace_view = a.series.is_none();
+                    if a.series.is_some() {
+                        if let Some(i) = PRESETS
+                            .iter()
+                            .take(3)
+                            .position(|name| a.data["desktop"]["preset"] == name.to_lowercase())
+                        {
+                            self.preset = i;
+                        }
+                    }
                     self.current = Some(a);
                     self.other = None;
                     self.page = 0;
@@ -504,7 +539,16 @@ impl Analyzer {
                     self.drawer = 0;
                 }
                 Ok(Reply::Profile(v)) => self.profile = v,
-                Ok(Reply::Done(s)) | Err(s) => self.message = s,
+                Ok(Reply::Done(s)) => {
+                    if s == "Export saved" {
+                        distribution::mark("report-exported");
+                    }
+                    self.message = s;
+                }
+                Err(s) => {
+                    distribution::mark("analysis-error");
+                    self.message = s;
+                }
                 Ok(Reply::Stage(_)) => unreachable!(),
                 Ok(Reply::Storage(stop)) => self.storage = Some(stop),
                 Ok(Reply::Stored(x)) => {
@@ -537,6 +581,7 @@ mod recovery {
 
     fn prior() -> Arc<Record> {
         Arc::new(Record {
+            series: None,
             data: Arc::new(
                 json!({"timing_evidence":{"title":"Incomplete timing evidence", "unpriced_device_events":2063},"session":{"analyzed_utc":"2026-01-01T12:00:00Z"}}),
             ),
@@ -544,6 +589,43 @@ mod recovery {
             trace: None,
             temp: None,
         })
+    }
+    #[test]
+    fn cancelled_late_response_and_disconnect_cannot_replace_previous_report() {
+        let ctx = Context::default();
+        let mut a = Analyzer::standard();
+        let kept = prior();
+        a.current = Some(kept.clone());
+        for attempt in 0..3 {
+            let (tx, rx) = mpsc::channel();
+            a.flight = Some(Flight {
+                rx,
+                stop: Arc::new(AtomicBool::new(false)),
+                phase: "Preparing local analysis".into(),
+                start: Instant::now(),
+                handle: None,
+            });
+            if attempt != 1 {
+                assert!(tx.send(Ok(Reply::Stage("observe".into()))).is_ok());
+                assert!(tx.send(Ok(Reply::Report(prior(), false))).is_ok());
+            }
+            drop(tx);
+            if attempt == 0 {
+                a.cancel();
+            }
+            a.poll(&ctx);
+            assert!(a.flight.is_none());
+            assert_eq!(
+                Arc::ptr_eq(&kept, a.current.as_ref().unwrap()),
+                attempt != 2
+            );
+            if attempt == 0 {
+                assert!(a.message.contains("cancelled"));
+            }
+            if attempt == 1 {
+                assert!(a.message.contains("disconnected"));
+            }
+        }
     }
     #[test]
     fn bounded_recovery_is_explicit_and_keeps_report() {

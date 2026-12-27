@@ -50,6 +50,8 @@ class Attempt:
     def step(self, stage, **flags):
         if stage not in HINTS:
             raise ValueError("Unknown startup stage")
+        if hasattr(sys, "daisy_mark"):
+            sys.daisy_mark("session-" + stage)
         with self.lock:
             self.stage = stage
             if len(self.events) < 32:
@@ -117,7 +119,7 @@ def verify_runtime(runtime, attempt):
     if hashlib.sha256(manifest).hexdigest() != version['runtime_sha256']:
         raise ValueError("Runtime manifest mismatch")
     identities = json.loads(manifest)['sha256']
-    for key in ("renode/renode.exe", "python/python.exe", "binutils/arm-none-eabi-objdump.exe", "binutils/arm-none-eabi-c++filt.exe"):
+    for key in ("renode/renode.exe", "python/python.exe"):
         file = runtime / key
         if not file.resolve(strict=True).is_relative_to(runtime.resolve()):
             raise ValueError("Executable outside runtime")
@@ -149,7 +151,9 @@ class StartupWatch:
         self.interval = interval
         self.deadline = now + interval
         self.hard_stop = now + 2.5*interval
-        self.last = now
+        self.last = self.previous_poll = now
+        self.longest_gap = 0
+        self.recovered_gap = 0
         self.stage = None
         self.peak = None
         self.first = False
@@ -158,6 +162,20 @@ class StartupWatch:
         # A spinner, CPU time or repeated console chatter cannot renew a lease.
         # Require a new script milestone, the first output, or additional loaded
         # pages while the Windows runtime is still starting.
+        gap = now - self.previous_poll
+        self.longest_gap = max(self.longest_gap, gap)
+        # Accept spends at most 200 ms between polls. If the observer itself
+        # disappeared for an entire lease while the child was still starting,
+        # discount one bounded gap, never a series of merely slow polls.
+        # No restart, replay or additional credit for an already expired lease.
+        if (self.interval > 0 and gap >= self.interval and not self.recovered_gap
+                and self.previous_poll < self.deadline and now < self.hard_stop
+                and stage in ("renode-initialization", "peripheral-initialization",
+                              "firmware-upload", "connection")):
+            self.recovered_gap = min(gap, 2*self.interval)
+            self.hard_stop += self.recovered_gap
+            self.deadline += self.recovered_gap
+        self.previous_poll = now
         progress = self.stage is not None and stage != self.stage
         progress |= first and not self.first
         if peak is not None:

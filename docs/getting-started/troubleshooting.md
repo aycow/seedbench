@@ -14,7 +14,7 @@ If you have [built the examples](../development/building.md#build-the-examples),
 | Unsupported layout | Use an ARM executable with the expected vector table and [link addresses](../compatibility/firmware.md). Binary dumps and the bootloader itself are unsupported. |
 | Program waits at startup | Check the board revision, clock and external memory setup, SDRAM initialization and peripherals used by the program. USB host enumeration will never arrive. Inspect the last PC and IRQ state in Debug. |
 | Wrong control response | Stop, verify the selected board, check digital versus ADC labels, active levels and all three encoder leads. A held switch may need several emulated callbacks. |
-| Silence | The desktop keeps physical devices off. Use **Render** and inspect the processed waveform. Check mute, gain, encoder and input format. For GPIO-only programs inspect Debug instead. |
+| Silence | Check the selected device and input channel in Audio setup. Use **Render** and inspect the processed waveform. Check mute, gain, encoder and input format. For GPIO-only programs inspect Debug instead. |
 | **Check I/O** or gaps | Inspect Diagnostics for overruns and underruns. Stop simultaneous analysis, increase buffering or switch to offline rendering. Preserve error counters in bug reports. |
 | No symbol or callback | Keep an unstripped ELF. Inlining, different callback signatures and short windows affect attribution. A missing timing estimate does not mean zero cost. |
 | Trace storage exhausted | Use a [bounded capture](../user-guide/performance.md#if-a-trace-fills-up). Check that any retained report matches the capture you wanted. |

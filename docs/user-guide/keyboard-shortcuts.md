@@ -10,7 +10,7 @@ Stop firmware before structural edits. Give the canvas focus and leave text fiel
 | S / I / W | Select, Interact or Wire mode |
 | A | Toggle the component library |
 | F | Fit the circuit |
-| Space + drag or middle drag | Pan |
+| Drag empty canvas, Space + drag or middle drag | Pan |
 | Wheel over empty space | Zoom at the pointer |
 | Shift + click in Select | Group components |
 | Ctrl + Z / Ctrl + Y | Undo or redo an edit |

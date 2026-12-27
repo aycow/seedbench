@@ -113,11 +113,20 @@ def check_projects(schema):
     from hardware.board import validate
 
     backend = ast.parse((ROOT / "scripts/desktop_host.py").read_bytes())
-    examples = next(
-        ast.literal_eval(node.value) for node in backend.body
+    source = next(
+        node.value for node in backend.body
         if isinstance(node, ast.Assign)
         and any(isinstance(t, ast.Name) and t.id == "EXAMPLES" for t in node.targets)
     )
+    if not (isinstance(source, ast.BinOp) and isinstance(source.op, ast.Add)
+            and isinstance(source.left, ast.Name) and source.left.id == "MINIMAL_ONLY"):
+        raise ValueError("Check SDK and packaged example declarations")
+    examples = ast.literal_eval(source.right)
+    minimal = next(ast.literal_eval(n.value) for n in backend.body
+                   if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "MINIMAL_ONLY"
+                   for t in n.targets))
+    if set(minimal) != {"filter", "echo", "diagnostic"} or set(minimal) & set(examples):
+        raise ValueError("Check minimal example selection")
     panels = [read_json(ROOT / "hardware/example.json")]
     projects = sorted((ROOT / "examples").glob("*.daisy"))
     if {path.stem for path in projects} != set(examples) - {"half"}:

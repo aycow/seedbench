@@ -100,6 +100,12 @@ def native(*, bundled=False):
         env=env, check=True,
     )
     put(target / "release/SeedTiming.exe", destination / "SeedTiming.exe")
+    if not bundled:
+        sp.run(["cargo", "build", "--locked", "--release", "--manifest-path",
+                "study31/model/Cargo.toml"], env=env, check=True)
+        put(target / "release/seed31.exe", destination / "SeedTiming-M30.exe")
+        sp.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                str(ROOT / "native33/build.ps1")], cwd=ROOT, check=True)
 
 
 def stage():

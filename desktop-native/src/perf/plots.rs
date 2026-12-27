@@ -319,12 +319,15 @@ impl Analyzer {
             }
         });
     }
-    pub(super) fn overview(&mut self, ui: &mut Ui, r: &Value) {
+    pub(super) fn overview(&mut self, ui: &mut Ui, r: &Value, current: bool) {
         let stats = &r["callback"]["conditional_cycles"];
         let b = num(&r["configuration"]["cycle_budget"]);
         let peak = num(&stats["max"]);
         let evidence = &r["timing_evidence"];
-        let ratio = evidence["modeled_peak_fraction"].as_f64().map(|v| v as f32);
+        let ratio = evidence["modeled_peak_fraction"]
+            .as_f64()
+            .filter(|_| current && evidence["state"] == "complete")
+            .map(|v| v as f32);
         let width = ui.available_width();
         let w = (width * 0.32).clamp(300., 440.).min(width);
         let compact = ui.ctx().content_rect().height() < 800.;

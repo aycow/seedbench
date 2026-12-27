@@ -5,6 +5,7 @@ from capstone import arm
 import itertools
 import re
 import zlib
+from profiling import thumb
 
 MAGIC = b"DTRACE1\n"
 def classify(op,args):
@@ -46,43 +47,12 @@ def regs(ins,ls):
         elif s and s!="pc":out.add(s)
     return sorted(out)
 
-def disassemble(folder):
-    tool=(sys.daisy_runtime/"binutils/arm-none-eabi-objdump.exe" if hasattr(sys,"daisy_runtime")
-          else ROOT/".deps/gcc-arm-none-eabi-10-2020-q4-major/bin"/("arm-none-eabi-objdump.exe" if os.name=="nt" else "arm-none-eabi-objdump"))
-    import threading
-    limit=64*1024*1024
-    with subprocess.Popen([tool,"-d","input.elf"],cwd=folder,stdin=subprocess.DEVNULL,
-                          stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-                          creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as proc:
-        timer=threading.Timer(20,proc.kill)
-        timer.start()
-        try:
-            data=bytearray()
-            while chunk:=proc.stdout.read(65536):
-                if len(data)+len(chunk)>limit:
-                    proc.kill()
-                    raise ValueError("ELF disassembly exceeds 64 MiB.")
-                data.extend(chunk)
-            if proc.wait():
-                raise ValueError("ARM disassembly failed or exceeded the 20 second limit.")
-        finally:
-            timer.cancel()
-    return data.decode("utf-8",errors="replace")
-
 def dictionary(folder,header):
     data=(folder/"input.elf").read_bytes()
     if inspect(data)!=header["firmware"]:raise ValueError("firmware fingerprint mismatch")
     codec=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB|capstone.CS_MODE_MCLASS|capstone.CS_MODE_V8)
     codec.detail=True
-    segments=[]
-    for i in range(struct.unpack_from("<H",data,44)[0]):
-        typ,pos,va,pa,n,_,flags,_=struct.unpack_from("<8I",data,struct.unpack_from("<I",data,28)[0]+32*i)
-        if typ==1 and flags&1:segments.append((va,data[pos:pos+n]))
-    gnu={}
-    text=disassemble(folder)
-    for line in text.splitlines():
-        match=re.match(r"^\s*([0-9a-f]+):\s+([0-9a-f]{4})(?: ([0-9a-f]{4}))?\s+([a-z][.\w]*)",line)
-        if match:gnu[int(match[1],16)]=(4 if match[3] else 2,match[4])
+    segments=thumb.executable_segments(data)
     table={}
     count=0
     with (folder/"events").open("rb") as f:
@@ -91,6 +61,8 @@ def dictionary(folder,header):
                 count+=1
                 if tag==13: raise ValueError(f"unsupported executable mapping {addr:#x}")
                 if tag!=12:continue
+                if addr & 1 or width!=thumb.width(code & 0xffff) or code >= 1 << (8 * width):
+                    raise ValueError(f"Thumb width or alignment mismatch at {addr:#x}")
                 if addr in table:
                     if table[addr]["code"]!=code:raise ValueError("code changed")
                     continue
@@ -110,10 +82,8 @@ def dictionary(folder,header):
                 family=classify(op,args)
                 if family=="comparefp" and op.startswith("vcmp"):writes.append("fpscr")
                 if op.startswith("vmrs"):reads.append("fpscr")
-                ref=gnu.get(addr)
-                if ref and ref[0]!=width: raise ValueError(f"GNU width mismatch at {addr:#x}")
                 table[addr]=dict(pc=addr,size=width,code=code,op=op,args=args,kind=family,
-                    read=sorted(set(reads)),write=sorted(set(writes)),gnu=ref[1] if ref else None)
+                    read=sorted(set(reads)),write=sorted(set(writes)),gnu=None)
     if count!=header["records"]:raise ValueError("raw event count")
     return list(table.values())
 
@@ -154,7 +124,9 @@ def pack(folder,target,encoding="deflate"):
     h["symbols"]=json.loads((folder/"symbols.json").read_text())
     h["decoder"]="capstone "+capstone.__version__
     h["encoding"]=encoding
-    h["gnu_width_checks"]=sum(x["gnu"] is not None for x in h["ops"])
+    h["gnu_width_checks"]=0  # Legacy trace readers still expect this key.
+    h["thumb_width_checks"]=len(h["ops"])
+    h["capstone_width_checks"]=sum(x["op"]!="unknown" for x in h["ops"])
     h["complete"]=not h["drops"] and h["all_slots"]==h["end"]["counter"]-h["start"]["counter"]
     if encoding not in ("raw","deflate"):raise ValueError("unknown encoding")
     # Zero host-only footer fields. Never export measured durations as target time.

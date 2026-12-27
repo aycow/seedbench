@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Pan from empty Workbench space and inspect long labels in compact layouts.
+- Preview audio and try opt-in Windows instrument monitoring with smoothed level and mix controls.
+- Explore sampled callbacks and experimental calibrated estimates for supported Seed3 workloads.
+
 ## v0.1.0-alpha.1
 
 Initial experimental developer alpha for Windows 11 x64. This is a source release. Build the examples locally or bring a trusted ELF.

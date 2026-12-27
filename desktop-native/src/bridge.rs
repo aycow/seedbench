@@ -15,6 +15,8 @@ pub struct Reply {
     pub ms: f64,
 }
 pub struct Bridge {
+    #[cfg(windows)]
+    job: std::sync::Arc<std::sync::Mutex<Option<distribution::Job>>>,
     tx: Option<SyncSender<Value>>,
     rx: Option<Receiver<Reply>>,
     worker: Option<JoinHandle<()>>,
@@ -23,6 +25,10 @@ impl Bridge {
     pub fn new(ctx: Context) -> Self {
         let (tx, commands) = sync_channel::<Value>(32);
         let (answer, rx) = sync_channel(8);
+        #[cfg(windows)]
+        let job = std::sync::Arc::new(std::sync::Mutex::new(None));
+        #[cfg(windows)]
+        let control = job.clone();
         let worker = thread::spawn(move || {
             let post = |r| {
                 let ok = answer.send(r).is_ok();
@@ -72,6 +78,10 @@ impl Bridge {
                     return;
                 }
             };
+            #[cfg(windows)]
+            {
+                *control.lock().unwrap() = Some(_job);
+            }
             distribution::mark("worker-created");
             let mut input = child.stdin.take().unwrap();
             let mut output = BufReader::with_capacity(512 * 1024, child.stdout.take().unwrap());
@@ -115,6 +125,9 @@ impl Bridge {
                             match op.as_str() {
                                 "audio" => Some("input"),
                                 "render" => Some("output"),
+                                "stop" if reply.data["take_frames"].as_u64().unwrap_or(0) > 0 => {
+                                    Some("output")
+                                }
                                 _ => None,
                             }
                         }
@@ -127,7 +140,7 @@ impl Bridge {
                         let mut n = [0u8; 4];
                         output.read_exact(&mut n)?;
                         let n = u32::from_le_bytes(n) as usize;
-                        if n > 11 * 48000 * 4 || n % 4 != 0 {
+                        if n > 121 * 48000 * 4 || n % 4 != 0 {
                             return Err(std::io::Error::other("Invalid PCM packet"));
                         }
                         raw.resize(n, 0);
@@ -168,6 +181,8 @@ impl Bridge {
             tx: Some(tx),
             rx: Some(rx),
             worker: Some(worker),
+            #[cfg(windows)]
+            job,
         }
     }
     pub fn send(&self, v: Value) -> bool {
@@ -187,8 +202,43 @@ impl Drop for Bridge {
             while !h.is_finished() && Instant::now() < end {
                 thread::sleep(Duration::from_millis(10));
             }
+            // Close only our backend job. A blocked pipe then unwinds even when
+            // Renode or an in-flight request could not stop cooperatively.
+            #[cfg(windows)]
+            {
+                self.job.lock().unwrap().take();
+            }
             if h.is_finished() {
                 let _ = h.join();
+            }
+            #[cfg(windows)]
+            if let Some(root) = distribution::root() {
+                use std::os::windows::process::CommandExt;
+                // Run the marker/lease check after handles have been released. A
+                // different running frontend has a separate job and PID prefix.
+                if let Ok(mut cleanup) = Command::new(root.join("runtime/python/python.exe"))
+                    .args(["-I", "-B", "-X", "utf8"])
+                    .arg(root.join("runtime/launch.py"))
+                    .arg("--reap-backend")
+                    .env("DAISY_FRONTEND_PID", std::process::id().to_string())
+                    .creation_flags(0x08000000)
+                    .current_dir(&root)
+                    .spawn()
+                {
+                    let end = Instant::now() + Duration::from_secs(7);
+                    while matches!(cleanup.try_wait(), Ok(None)) {
+                        if Instant::now() >= end {
+                            let _ = cleanup.kill();
+                            let _ = cleanup.wait();
+                            break;
+                        }
+                        thread::sleep(Duration::from_millis(20));
+                    }
+                }
+                if let Some(dir) = distribution::data() {
+                    let _ =
+                        std::fs::remove_file(dir.join(format!("cancel-{}", std::process::id())));
+                }
             }
         }
     }

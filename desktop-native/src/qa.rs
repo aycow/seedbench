@@ -23,6 +23,7 @@ impl Test {
                     s.as_str(),
                     "--exercise"
                         | "--perf-qa"
+                        | "--m30-soak"
                         | "--soak"
                         | "--gallery"
                         | "--project-review"
@@ -64,6 +65,9 @@ impl Test {
             seq: 0,
         }
     }
+    pub fn gpu(&self) -> &Value {
+        &self.data["gpu"]
+    }
     pub fn ready(&mut self, t: Duration) {
         if !self.mode.is_empty() && self.data["startupMs"].is_null() {
             self.data["startupMs"] = json!(t.as_secs_f64() * 1000.)
@@ -80,7 +84,7 @@ impl Test {
 }
 impl Studio {
     pub fn test_tick(&mut self, ctx: &Context, t: Instant) {
-        if self.qa.mode == "--perf-qa" {
+        if matches!(self.qa.mode.as_str(), "--perf-qa" | "--m30-soak") {
             self.perf_test(ctx, t);
             return;
         }

@@ -7,6 +7,7 @@ fn remember(q: &mut VecDeque<String>, s: String) {
 }
 impl Studio {
     pub fn warn(&mut self, s: impl ToString) {
+        self.retry_job = None;
         self.fault = s.to_string();
         remember(&mut self.messages, self.fault.clone());
         self.drawer = 2
@@ -19,6 +20,9 @@ impl Studio {
             self.local.pending = txt(&v["path"]);
         }
         if self.bridge.send(v.clone()) {
+            if matches!(v["op"].as_str(), Some("start" | "render" | "stop")) {
+                distribution::mark(&format!("{}-requested", txt(&v["op"])));
+            }
             self.busy = txt(&v["op"]);
             self.fault.clear()
         } else {
@@ -42,6 +46,7 @@ impl Studio {
         };
         self.ready = false;
         self.audio = Audio::default();
+        self.monitor.offset = 0;
         self.stats = Value::Null;
         self.mem = Value::Null;
         self.profile = Value::Null;
@@ -61,7 +66,7 @@ impl Studio {
         let mut p = Project::default();
         let f = format!("example:{fw}");
         p.firmware = f.clone();
-        if fw == "ambience" {
+        if matches!(fw, "ambience" | "echo" | "filter") {
             p.name = "Room ambience".into();
             p.tail = 48000;
             p.parts[0].label = "Mix".into();
@@ -72,6 +77,21 @@ impl Studio {
             p.parts.truncate(2);
             p.parts[1].x = 420.;
             p.parts[1].y = 0.;
+            if fw != "ambience" {
+                let (name, a, b, tail) = if fw == "filter" {
+                    ("Stereo filter", "Cutoff", "Output", 96)
+                } else {
+                    ("SDRAM delay", "Time", "Feedback", 48000)
+                };
+                p.name = name.into();
+                p.parts[0].label = a.into();
+                p.parts[1].label = b.into();
+                p.tail = tail;
+            }
+        } else if fw == "diagnostic" {
+            p.name = "Hardware diagnostic".into();
+            p.parts
+                .retain(|part| matches!(part.label.as_str(), "Gain" | "Expression" | "Signal"));
         } else if fw != "controls" {
             p.name = fw.to_string();
             if self.qa.mode == "--trial" {
@@ -98,6 +118,9 @@ impl Studio {
             req["replay"] = json!(self.path)
         }
         if op == "start" {
+            if !self.prepare_audio(&mut req) {
+                return;
+            }
             if let Some(dir) = distribution::data() {
                 let _ = std::fs::remove_file(dir.join(format!("cancel-{}", std::process::id())));
             }
@@ -180,9 +203,13 @@ impl Studio {
                 .bridge
                 .send(json!({"op":"control","events":[{"id":id,"value":value}]}))
             {
+                distribution::mark("control-queue-full");
                 self.warn("Input queue full · stop and check controls");
                 return;
             }
+        }
+        if self.live {
+            distribution::mark("control-dispatched");
         }
         remember(&mut self.events, format!("{id}    →    {value}"));
         if !push {
@@ -213,9 +240,11 @@ impl Studio {
             self.tap = false
         }
         if !r.error.is_empty() {
+            distribution::mark(&format!("{}-error", op));
             self.local.pending.clear();
             if op == "fatal" {
                 self.local.failed = true;
+                self.monitor.stopping = false;
                 self.backend_ready = false;
                 self.poll = false;
                 self.tap = false;
@@ -224,11 +253,19 @@ impl Studio {
                 self.ready = false;
                 self.busy.clear()
             }
+            if op == "start" || op == "fatal" {
+                self.monitor.hardware = false;
+            }
             if op == "start" || op == "image" {
                 self.drawer = 2;
                 distribution::mark("startup-error");
             }
             self.warn(r.error);
+            self.retry_job = match op {
+                "start" => Some("start"),
+                "render" => Some("render"),
+                _ => None,
+            };
             return;
         }
         let v = r.data;
@@ -270,7 +307,10 @@ impl Studio {
                 }
             }
             "open" => match serde_json::from_value::<Project>(v["project"].clone()) {
-                Ok(p) => self.load(p, txt(&v["firmware"]), txt(&v["audioFile"])),
+                Ok(p) => {
+                    distribution::mark("project-opened");
+                    self.load(p, txt(&v["firmware"]), txt(&v["audioFile"]))
+                }
                 Err(e) => self.warn(e),
             },
             "image" => {
@@ -286,16 +326,41 @@ impl Studio {
                 self.mem = v["memory"].clone();
                 self.job(json!({"op":"audio","path":self.clip,"binary":true}))
             }
-            "save" => self.local.remember(),
+            "save" => {
+                self.local.remember();
+                distribution::mark("save-complete");
+            }
+            "export" => distribution::mark("wav-exported"),
             "audio" => {
                 self.local.remember();
                 self.audio = Audio::default();
+                self.monitor.offset = 0;
                 self.audio.input = sound::Track::new(r.audio);
                 self.ready = !self.artifact.is_empty() && !self.project.hash.is_empty();
                 distribution::mark("example-ready");
                 self.qa.ready(self.opened_at.elapsed());
             }
-            "start" | "pause" | "status" => {
+            "devices32" => {
+                self.monitor.scanned = true;
+                self.monitor.devices = items(&v).to_vec();
+            }
+            "start" | "pause" | "status" | "mute" | "monitor" => {
+                if op != "start" && !self.live {
+                    return;
+                }
+                if !self.monitor.live_input {
+                    self.audio.cursor = num(&v["cursor"]);
+                }
+                if v["ended"] == true && self.busy.is_empty() {
+                    self.job(json!({"op":"stop"}));
+                }
+                if let Some(err) = v["monitor"]["monitor_error"]
+                    .as_str()
+                    .filter(|e| !e.is_empty())
+                {
+                    self.monitor_stop();
+                    self.warn(err);
+                }
                 if op == "start" {
                     self.live = true;
                     distribution::mark("firmware-running");
@@ -322,6 +387,16 @@ impl Studio {
                 if self.artifact == "example:controls"
                     && std::env::var_os("DAISY_STARTUP_TRACE").is_some()
                 {
+                    let bypass = &v["controls"]["bypassLED"]["value"];
+                    if bypass != &self.status["controls"]["bypassLED"]["value"] {
+                        if let Some(on) = bypass.as_bool() {
+                            distribution::mark(if on {
+                                "bypass-led-on"
+                            } else {
+                                "bypass-led-off"
+                            });
+                        }
+                    }
                     let signal = &v["controls"]["signal"]["value"];
                     if signal != &self.status["controls"]["signal"]["value"] {
                         if let Some(on) = signal.as_bool() {
@@ -332,6 +407,13 @@ impl Studio {
                 self.status = v;
             }
             "stop" => {
+                if v["take_frames"].as_u64().unwrap_or(0) > 0 {
+                    self.audio.out = sound::Track::new(r.audio);
+                    self.tab = 1;
+                }
+                self.monitor.stopping = false;
+                distribution::mark("firmware-stopped");
+                self.monitor.hardware = false;
                 self.live = false;
                 self.paused = false;
                 self.audio.scope.clear();
@@ -342,6 +424,7 @@ impl Studio {
             }
             "samples" => self.audio.scope = r.audio,
             "render" => {
+                distribution::mark("rendered");
                 self.audio.out = sound::Track::new(r.audio);
                 self.stats = v;
                 self.audio.cursor = 0.;
@@ -383,7 +466,7 @@ impl Studio {
             // The bridge requests a repaint on completion or failure.
             if let Some(dir) = distribution::data() {
                 if ui
-                    .button("Cancel startup")
+                    .button("Starting... Cancel")
                     .on_hover_text("Cancel while waiting for Renode to connect")
                     .clicked()
                 {
@@ -398,7 +481,16 @@ impl Studio {
             }
             return;
         }
-        let (k, s) = if self.live && !self.paused {
+        let (k, s) = if self.live && self.monitor.live_input {
+            (
+                25,
+                if self.status["monitor"]["monitor_muted"] != false {
+                    "Unmute"
+                } else {
+                    "Mute"
+                },
+            )
+        } else if self.live && !self.paused {
             (8, "Pause")
         } else if self.live {
             (6, "Resume")
@@ -418,7 +510,9 @@ impl Studio {
             )
             .clicked()
             {
-                if self.live {
+                if self.live && self.monitor.live_input {
+                    self.toggle_mute()
+                } else if self.live {
                     self.job(json!({"op":"pause"}))
                 } else {
                     self.execute(if self.offline { "render" } else { "start" })
@@ -433,7 +527,7 @@ impl Studio {
             }
             if tool(ui, 15, "", "Cold reset and run", false, false).clicked() {
                 if self.live {
-                    self.restart = true;
+                    self.restart = !self.monitor.hardware;
                     self.job(json!({"op":"stop"}))
                 } else {
                     self.execute("start")
@@ -441,7 +535,7 @@ impl Studio {
             }
         });
     }
-    fn accept_path(&mut self, op: &str) {
+    pub(crate) fn accept_path(&mut self, op: &str) {
         self.dialog.clear();
         match op {
             "image" => {
@@ -508,12 +602,12 @@ impl Studio {
                     ui.image((self.tex.brand.id(), vec2(25.,25.)));
                     ui.heading("Welcome to SeedBench");
                     ui.with_layout(Layout::right_to_left(Align::Center),|ui|{
-                        ui.colored_label(TEAL, "ALPHA 1");
+                        ui.colored_label(TEAL, concat!("v", env!("CARGO_PKG_VERSION")));
                     });
                 });
                 ui.label("Run a virtual Seed3 with stereo test input. Your microphone and speakers stay off.");
                 ui.add_space(10.);
-                if self.meta.is_null() || !self.busy.is_empty(){ui.spinner();ui.label("Preparing the workbench…");return;}
+                if self.meta.is_null() || !self.busy.is_empty(){ui.label("Preparing the workbench…");return;}
                 let mut close=false;
                 if ui.add_sized([390.,38.],Button::new(RichText::new("Explore Gain & Bypass").strong().color(Color32::from_rgb(12,34,33))).fill(TEAL)).clicked() || (!ctx.wants_keyboard_input() && ctx.input(|i|i.key_pressed(Key::Enter))) {close=true;}
                 ui.small("Run (F5). Turn Gain to zero (F7) and back up (F8). Watch Signal switch off and on.");
@@ -528,7 +622,10 @@ impl Studio {
                     }
                 });
                 section(ui,"Examples");
-                for (title,fw) in [("Stereo passthrough","passthrough"),("Room ambience · Mix and Decay","ambience"),("SDRAM delay","delay")]{
+                let welcome_examples = if distribution::root().is_some() {
+                    [("Stereo passthrough","passthrough"),("Adjustable filter","filter"),("SDRAM delay","echo")]
+                } else { [("Stereo passthrough","passthrough"),("Room ambience · Mix and Decay","ambience"),("SDRAM delay","delay")] };
+                for (title,fw) in welcome_examples {
                     if ui.selectable_label(false,title).clicked(){self.example(fw);close=true;}
                 }
                 if let Some(path)=self.local.recent.first().cloned(){
@@ -546,6 +643,7 @@ impl Studio {
     pub fn ask(&mut self, op: &str) {
         #[cfg(windows)]
         if distribution::root().is_some() {
+            distribution::mark(&format!("dialog-{op}"));
             if let Some(path) = distribution::choose(op) {
                 self.path = path;
                 self.accept_path(op);
@@ -603,7 +701,7 @@ impl Studio {
                     ui.label(RichText::new("SeedBench").strong().size(16.));
                     ui.add_space(12.);
                     let title = if ui.max_rect().width() > 1160. {
-                        self.project.name.chars().take(22).collect::<String>()
+                        fitted(ui.painter(), &self.project.name, FontId::proportional(14.), 150.)
                     } else {
                         "Project".into()
                     };
@@ -641,20 +739,28 @@ impl Studio {
                                 if ui.button(format!("Recent · {label}")).on_hover_text(&path).clicked(){ self.job(json!({"op":"open","path":path}));ui.close();}
                             }
                             section(ui, "Examples");
-                            for fw in [
-                                "controls",
+                            let source = ["controls",
                                 "ambience",
                                 "passthrough",
                                 "biquad",
                                 "delay",
                                 "reverb",
                                 "dsp",
-                            ] {
+                            ];
+                            let demos=["controls","passthrough","filter","echo","diagnostic"];
+                            let names: &[&str]=if distribution::root().is_some(){&demos}else{&source};
+                            for &fw in names {
                                 if ui
                                     .button(if fw == "ambience" {
                                         "Ambience · Mix + Decay"
                                     } else {
-                                        fw
+                                        match fw {
+                                            "controls"=>"Gain & Bypass",
+                                            "filter"=>"Adjustable filter",
+                                            "echo"=>"SDRAM delay",
+                                            "diagnostic"=>"Hardware diagnostic",
+                                            _=>fw
+                                        }
                                     })
                                     .clicked()
                                 {
@@ -664,38 +770,35 @@ impl Studio {
                             }
                         });
                     });
-                    ui.separator();
-                    ui.add_space(5.);
-                    if ui
-                        .add_enabled(!self.live && self.busy.is_empty(), Button::new("Load ELF"))
-                        .clicked()
-                    {
-                        self.ask("image")
+                    // Load ELF remains available from Project in the compact toolbar.
+                    if ui.max_rect().width() >= 965. {
+                        ui.separator();
+                        ui.add_space(5.);
+                        if ui
+                            .add_enabled(!self.live && self.busy.is_empty(), Button::new("Load ELF"))
+                            .clicked()
+                        {
+                            self.ask("image")
+                        }
+                        let f = if self.artifact.starts_with("example:") {
+                            format!("{}.elf", &self.artifact[8..])
+                        } else {
+                            self.artifact
+                                .rsplit(['/', '\\'])
+                                .next()
+                                .unwrap_or("")
+                                .to_owned()
+                        };
+                        let w = if ui.max_rect().width() > 1160. { 158. } else { 96. };
+                        let name = fitted(ui.painter(), &f, FontId::monospace(13.), w);
+                        ui.label(RichText::new(name).monospace().color(DIM))
+                            .on_hover_text(format!("{}\n{}", self.artifact, self.project.hash));
                     }
-                    let f = if self.artifact.starts_with("example:") {
-                        format!("{}.elf", &self.artifact[8..])
+                    let gap = if ui.max_rect().width() < 965. {
+                        8.
                     } else {
-                        self.artifact
-                            .rsplit(['/', '\\'])
-                            .next()
-                            .unwrap_or("")
-                            .to_owned()
+                        (ui.max_rect().center().x - ui.cursor().left() - 90.).max(0.)
                     };
-                    ui.label(
-                        RichText::new(
-                            f.chars()
-                                .take(if ui.max_rect().width() > 1160. {
-                                    20
-                                } else {
-                                    12
-                                })
-                                .collect::<String>(),
-                        )
-                        .monospace()
-                        .color(DIM),
-                    )
-                    .on_hover_text(&self.project.hash);
-                    let gap = (ui.max_rect().center().x - ui.cursor().left() - 82.).max(0.);
                     ui.add_space(gap);
                     self.run_button(ui);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -721,14 +824,11 @@ if ui.checkbox(&mut physical,"Physical contacts").on_hover_text("Show contact ro
                             }
                             ui.weak(concat!("SeedBench ", env!("CARGO_PKG_VERSION")));
                         });
-                        icon(
-                            ui,
-                            25,
-                            "Output muted · physical devices disabled",
-                            false,
-                            28.,
-                        );
-                        let state=self.status_data();let bad=["overruns","underruns","tx_errors","rx_errors"].iter().any(|k|num(&state["health"][*k])>0.)||num(&state["input_overruns"])+num(&state["output_underruns"])>0.;
+                        if self.live && self.monitor.hardware {
+                            let silent=self.status["monitor"]["monitor_muted"]!=false;
+                            if ui.add(Button::new(RichText::new(if silent{"Muted"}else{"Mute"}).color(if silent{GOLD}else{RED}))).clicked(){self.toggle_mute();}
+                        }else if icon(ui,25,"Audio setup · no physical devices open",false,28.).clicked(){self.tab=1;self.monitor.setup=true;}
+                        let state=self.status_data();let bad=["overruns","underruns","tx_errors","rx_errors"].iter().any(|k|num(&state["health"][*k])>0.)||num(&state["input_overruns"])+num(&state["output_underruns"])+num(&state["preview_missed_frames"])>0.;
 let (message,color)=if !self.fault.is_empty(){("Fault",RED)}else if bad{("Check I/O",GOLD)}else if state.is_null(){("Standby",DIM)}else{("Healthy",OK)};
 ui.label(RichText::new(message).color(color).size(12.)).on_hover_text("Includes startup counters · see Diagnostics");
                         let (r, _) = ui.allocate_exact_size(Vec2::splat(10.), Sense::hover());
@@ -740,20 +840,7 @@ ui.label(RichText::new(message).color(color).size(12.)).on_hover_text("Includes 
                         );
                         ui.separator();
                         ui.add_enabled_ui(!self.live, |ui| {
-                            ComboBox::from_id_salt("mode")
-                                .selected_text(if self.offline { "Offline" } else { "Buffered" })
-                                .show_ui(ui, |ui| {
-                                    ui.selectable_value(
-                                        &mut self.offline,
-                                        false,
-                                        "Buffered · file clock",
-                                    );
-                                    ui.selectable_value(&mut self.offline, true, "Offline · WAV");
-                                    ui.add_enabled(
-                                        false,
-                                        Button::new("Live · experimental in Tauri"),
-                                    );
-                                });
+                            self.mode_select(ui);
                         });
                     });
                 });
@@ -816,14 +903,18 @@ ui.label(RichText::new(message).color(color).size(12.)).on_hover_text("Includes 
                         self.audio.scope_ui(ui, 124. * e);
                     } else if self.drawer > 0 {
                         ScrollArea::vertical()
-                            .stick_to_bottom(true)
+                            .id_salt(("console", self.drawer))
+                            .stick_to_bottom(self.drawer != 2)
                             .max_height(124. * e)
                             .show(ui, |ui| {
                                 if self.drawer == 2 {
                                     if !self.fault.is_empty(){
                                         ui.colored_label(RED,&self.fault);
-                                        if self.ready && !self.live && self.busy.is_empty() && ui.button("Retry Run").clicked(){
-                                            self.execute("start");
+                                        if let Some(job) = self.retry_job {
+                                            let label = if job == "render" { "Retry Render" } else { "Retry Run" };
+                                            if self.ready && !self.live && self.busy.is_empty() && ui.button(label).clicked() {
+                                                self.execute(job);
+                                            }
                                         }
                                     }
                                     if let Some(dir)=distribution::data(){
@@ -837,7 +928,10 @@ ui.label(RichText::new(message).color(color).size(12.)).on_hover_text("Includes 
                                             let _=dir;
                                         }
                                     }
-                                    ui.monospace(format!("{:#}", self.status_data()["health"]));
+                                    let health = &self.status_data()["health"];
+                                    if !health.is_null() {
+                                        ui.monospace(format!("{health:#}"));
+                                    }
                                 } else {
                                     for line in if self.drawer == 4 {
                                         &self.events
@@ -960,6 +1054,24 @@ ui.label(RichText::new(message).color(color).size(12.)).on_hover_text("Includes 
     }
 }
 impl eframe::App for Studio {
+    fn on_exit(&mut self) {
+        if self.live {
+            self.monitor_stop();
+        }
+        // eframe invokes this hook before disposing its painter. Give the
+        // DX12 software adapter time to finish the last queued presentation.
+        if let Some(device) = self.software_device.take() {
+            distribution::mark("software-drain-begin");
+            match device.poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: Some(Duration::from_secs(20)),
+            }) {
+                Ok(_) => distribution::mark("software-drain-finished"),
+                Err(e) => eprintln!("Software queue drain failed: {e}"),
+            }
+        }
+    }
+
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         #[cfg(windows)]
         if self.qa.mode.is_empty() {
@@ -970,6 +1082,12 @@ impl eframe::App for Studio {
             self.receive(r)
         }
         self.analysis.poll(ctx);
+        if self.live
+            && (ctx.input(|i| i.key_pressed(Key::F6))
+                || (self.monitor.stopping && self.busy.is_empty()))
+        {
+            self.monitor_stop();
+        }
         if self.qa.mode.is_empty()
             && (self.local.welcomed || (!self.source_intro && distribution::root().is_none()))
             && self.dialog.is_empty()
@@ -978,12 +1096,64 @@ impl eframe::App for Studio {
             && self.busy.is_empty()
         {
             let key = |k| ctx.input(|i| i.modifiers.is_none() && i.key_pressed(k));
+            if self.live
+                && self.tab == 0
+                && self.artifact == "example:controls"
+                && key(Key::F9)
+                && ctx.input(|i| {
+                    !i.events.iter().any(|ev| {
+                        matches!(
+                            ev,
+                            Event::Key {
+                                key: Key::F9,
+                                repeat: true,
+                                ..
+                            }
+                        )
+                    })
+                })
+            {
+                if let Some(i) = self
+                    .project
+                    .parts
+                    .iter()
+                    .position(|p| p.id == "bypass" && p.kind == "toggle")
+                {
+                    let on = self.project.parts[i].value != true;
+                    distribution::mark("bypass-key");
+                    self.control(i, json!(on), false);
+                }
+            }
+            if !self.live && self.ready && self.analysis.available() {
+                let ctrl = |k| {
+                    ctx.input(|i| {
+                        i.modifiers.ctrl
+                            && !i.modifiers.alt
+                            && !i.modifiers.shift
+                            && i.key_pressed(k)
+                    })
+                };
+                if key(Key::F10) || ctrl(Key::P) {
+                    self.example("passthrough");
+                } else if key(Key::F11) {
+                    self.tab = 1;
+                    self.execute("render");
+                } else if (key(Key::F12) || ctrl(Key::J)) && !self.stats.is_null() {
+                    self.ask("export");
+                } else if ctrl(Key::S) {
+                    self.ask("save");
+                } else if ctrl(Key::O) {
+                    self.ask("open");
+                } else if ctrl(Key::K) {
+                    self.quick_analysis(ctx);
+                } else if ctrl(Key::E) {
+                    self.analysis.export_report(ctx);
+                }
+            }
             if key(Key::F5) && !self.live && !self.offline {
                 self.execute("start");
             }
-            if key(Key::F6) && self.live {
-                self.job(json!({"op":"stop"}));
-            }
+
             if self.live
                 && self.tab == 0
                 && self.artifact == "example:controls"
@@ -995,6 +1165,11 @@ impl eframe::App for Studio {
                     .iter()
                     .position(|p| p.id == "gain" && p.kind == "pot")
                 {
+                    distribution::mark(if key(Key::F7) {
+                        "gain-low-key"
+                    } else {
+                        "gain-high-key"
+                    });
                     self.control(i, json!(if key(Key::F7) { 0.0 } else { 1.0 }), false);
                 }
             }
@@ -1031,6 +1206,7 @@ impl eframe::App for Studio {
             self.shell(ctx)
         }
         self.welcome(ctx);
+        self.audio_setup(ctx);
         show_guide(ctx);
         self.finish_input(ctx);
         self.test_tick(ctx, t);
@@ -1061,7 +1237,7 @@ fn show_guide(ctx: &Context) {
                     0 => {
                         ui.heading("Gain & Bypass");
                         ui.label("Choose controls from Project. Run starts the ARM program. Drag Gain vertically or toggle Bypass. Stop before editing the board.");
-                        ui.label("In Audio, import a 48 kHz stereo PCM16 WAV up to ten seconds. Render offline and export to a new file. Buffered playback is experimental.");
+                        ui.label("In Audio, import a 48 kHz stereo PCM16 WAV up to two minutes. Render offline to export. Use Audio setup to select an endpoint, open muted, then unmute at low volume.");
                         ui.label("Save the project in Documents and keep its ELF and WAV beside it. Reopen it from Project.");
                     }
                     1 => {
@@ -1072,13 +1248,19 @@ fn show_guide(ctx: &Context) {
                     }
                     2 => {
                         ui.heading("Experimental performance analysis");
-                        ui.label("Stop playback and choose Performance. Start with Quick. Each fresh capture restarts firmware in a separate local process. Detailed captures take longer and provide a bounded pipeline sample.");
+                        ui.label("Choose Performance and start with Standard. Each capture restarts firmware in a separate process. Quick limits coverage. Detailed increases the observation window and sample budget.");
                         ui.label("Use the estimates to compare scenarios. Only physical measurements can establish timing on your hardware.");
                     }
                     _ => {
                         ui.heading(concat!("SeedBench ",env!("CARGO_PKG_VERSION")));
                         ui.label("Original SeedBench work is licensed under Apache-2.0. Third-party terms apply separately.");
                         ui.label("SeedBench is an independent community project. Neither Electrosmith nor Antmicro sponsors, endorses or is affiliated with this project. Names and trademarks belong to their respective owners.");
+                        if let Some(root)=distribution::root(){
+                            ui.label("The licenses folder includes source and runtime replacement instructions.");
+                            if ui.button("Open licenses and source information").clicked(){
+                                let _=std::process::Command::new("explorer.exe").arg(root.join("licenses")).spawn();
+                            }
+                        }
                         let cached = ctx.data_mut(|d| d.get_temp::<std::sync::Arc<String>>(key.with("text")));
                         let text = cached.unwrap_or_else(|| {
                             use std::io::Read;

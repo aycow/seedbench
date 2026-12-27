@@ -87,8 +87,20 @@ namespace Antmicro.Renode.Peripherals.DMA
             UpdateIRQ(id);
         }
 
+        // Optional, declared only on a plain audio session after validating the
+        // fixed Seed map. Keep single-beat timing and the normal DMAMUX,
+        // stream accounting and IRQ paths. Disabled for watchpoints/profiling.
+        public void AudioEndpoints(IDoubleWordPeripheral serial, IDoubleWordPeripheral ram)
+        {
+            audio = serial;
+            d2 = ram;
+            DirectBeats = 0;
+        }
+        public long DirectBeats { get; private set; }
+        private IDoubleWordPeripheral audio, d2;
         public bool Measure { get; set; }
         public bool BulkCopy { get; set; }
+        public bool SkipStableIRQ { get; set; }
         public long HostTicks { get; private set; }
         public long HostBytes { get; private set; }
 
@@ -124,6 +136,9 @@ namespace Antmicro.Renode.Peripherals.DMA
             CopyBeat(tx ? memory : peripheral, tx ? peripheral : memory, psize);
             s.Transfers++;
             s.Remaining--;
+            // CR and flag writes and every error always refresh the output.
+            // Between boundaries a successful beat changes neither IRQ input.
+            if(SkipStableIRQ && s.Remaining != 0 && s.Remaining != s.Length / 2) return;
             if(s.Remaining == s.Length / 2) s.Flags |= 16;
             if(s.Remaining == 0)
             {
@@ -140,6 +155,21 @@ namespace Antmicro.Renode.Peripherals.DMA
 
         private void CopyBeat(uint source, uint destination, int bytes)
         {
+            if(audio != null && d2 != null && !BulkCopy && bytes == 4 && ((source | destination) & 3) == 0)
+            {
+                if(destination == 0x40015820 && source >= 0x30000000 && source < 0x30048000)
+                {
+                    audio.WriteDoubleWord(0x20, d2.ReadDoubleWord(source - 0x30000000));
+                    DirectBeats++;
+                    return;
+                }
+                if(source == 0x40015840 && destination >= 0x30000000 && destination < 0x30048000)
+                {
+                    d2.WriteDoubleWord(destination - 0x30000000, audio.ReadDoubleWord(0x40));
+                    DirectBeats++;
+                    return;
+                }
+            }
             // A request always moves exactly one equal-width unit. Keep both
             // accesses on the bus, including SAI DR side effects and bus hooks.
             if(BulkCopy || ((source | destination) & (bytes - 1)) != 0)

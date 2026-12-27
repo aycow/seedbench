@@ -8,10 +8,16 @@ use std::{
 mod evidence;
 mod worker;
 use worker::{Flight, Record, Work};
+mod contract;
+mod controls;
 mod details;
+mod inspection;
 mod inspector;
 mod lab;
 mod plots;
+mod soak;
+mod timeline;
+mod workspace;
 #[derive(Default)]
 pub(crate) struct Analyzer {
     current: Option<Arc<Record>>,
@@ -54,6 +60,8 @@ pub(crate) struct Analyzer {
     file_op: String,
     path: String,
     lab: Option<lab::Lab>,
+    ws: workspace::Workspace,
+    trace_view: bool,
 }
 struct StorageStop {
     firmware: String,
@@ -202,7 +210,13 @@ fn choose(ui: &mut Ui, id: &str, a: &mut usize, values: &[&str]) {
         });
 }
 impl Analyzer {
+    pub(crate) fn standard() -> Self {
+        let mut a = Self::default();
+        a.preset = 1;
+        a
+    }
     fn reset(&mut self) {
+        self.ws.reset_run();
         self.selected = 0;
         self.ix = 0;
         self.sub = 0;
@@ -233,6 +247,25 @@ impl Analyzer {
         } else {
             self.message = "Replay requires a retained trace. Capture again or open a trace.".into()
         }
+    }
+    pub(crate) fn available(&self) -> bool {
+        self.flight.is_none() && self.file_op.is_empty()
+    }
+    pub(crate) fn export_report(&mut self, ctx: &Context) {
+        if self.current.is_none() {
+            return;
+        }
+        #[cfg(windows)]
+        if distribution::root().is_some() {
+            distribution::mark("dialog-report");
+            if let Some(path) = distribution::choose("events") {
+                if let Some(r) = &self.current {
+                    self.start(Work::Write(PathBuf::from(path), r.data.clone()), ctx);
+                }
+            }
+            return;
+        }
+        self.file("Export report");
     }
     fn file(&mut self, op: &str) {
         self.file_op = op.to_string();
@@ -406,6 +439,7 @@ impl Analyzer {
             .and_then(|s| s.retry)
             .unwrap_or((30_000, 8));
         self.preset = 3;
+        self.ws.legacy = true;
         self.custom_ms = 1;
         self.limit = slots;
         self.budget = mib;
@@ -429,7 +463,37 @@ impl Analyzer {
         {
             self.storage = None;
         }
-        if let Some(x) = cur {
+        if let Some(x) = cur.filter(|r| r.series.is_some() && !self.trace_view) {
+            let m = &x.data["m30"];
+            ui.horizontal_wrapped(|ui| {
+                if m["available"] == true {
+                    ui.colored_label(
+                        TEAL,
+                        format!(
+                            "{}  ·  400 MHz  ·  {}  ·  Experimental hardware-calibrated estimate",
+                            txt(&m["hardware_profile"]),
+                            txt(&m["model_version"])
+                        ),
+                    );
+                    if !workspace::qualified(m) {
+                        ui.colored_label(GOLD, "Deadline evidence insufficient");
+                    }
+                    if x.data["desktop"]["preset"] == "quick"
+                        || x.data["session"]["preset"] == "quick"
+                    {
+                        ui.colored_label(GOLD, "Quick   ·   Limited coverage");
+                    }
+                } else {
+                    ui.colored_label(
+                        GOLD,
+                        "Timing unavailable   ·   Check evidence & limitations",
+                    );
+                }
+                if self.flight.is_some() || !self.message.is_empty() {
+                    ui.label("Viewing saved result");
+                }
+            });
+        } else if let Some(x) = cur {
             let ev = &x.data["timing_evidence"];
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.;
@@ -447,7 +511,7 @@ impl Analyzer {
                     self.drawer = 2;
                 }
             });
-        } else {
+        } else if self.ws.legacy {
             ui.colored_label(
                 GOLD,
                 "Experimental timing   /   Hardware calibration pending",
@@ -457,6 +521,13 @@ impl Analyzer {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(GOLD, small(&self.message, 148))
                     .on_hover_text(&self.message);
+                if ready
+                    && self.flight.is_none()
+                    && self.message != "Export saved"
+                    && ui.small_button("Retry").clicked()
+                {
+                    launch = true;
+                }
                 if ui.small_button("Dismiss").clicked() {
                     self.message.clear()
                 }
@@ -578,24 +649,42 @@ impl Analyzer {
                 }
             });
         }
-        hint(ui,"Fresh virtual boot using the loaded image and current wiring. Time bounds apply if callback symbols are absent. Live state and prior control gestures are not restored.");
+        hint(ui,"Fresh virtual boot using the loaded image and current wiring. Presets without a known callback use a bounded 1 ms, 30,000-slot sample. Custom limits remain available. Live state and prior control gestures are not restored.");
         hint(ui,"Detailed observation can slow the capture by 85× or more. Stop live playback for consistent host measurements.");
     }
 }
 impl Studio {
+    pub(crate) fn quick_analysis(&mut self, ctx: &Context) {
+        self.tab = 2;
+        self.analysis.preset = 0;
+        self.analysis.ws.legacy = false;
+        self.request_analysis(ctx);
+    }
     fn request_analysis(&mut self, ctx: &Context) {
         let a = &mut self.analysis;
         if !self.ready || a.flight.is_some() {
             return;
         }
         let mut req = json!({"schema":1,"elf":self.artifact,"sha256":self.project.hash,"expected":self.project.hash,"board":self.project.board,"preset":PRESETS[a.preset].to_lowercase(),"hardware":self.project.panel(),"input":self.clip,"profile":if a.profile.is_null(){profile()}else{a.profile.clone()},"sensitivity":true});
-        if a.preset == 3 {
+        if !a.ws.legacy {
+            a.extend_request(&mut req);
+        } else if a.preset == 3 {
             req["callbacks"] = json!(0);
             req["ms"] = json!(a.custom_ms.max(1));
             req["ticks"] = json!(a.limit.max(1));
             req["budget"] = json!(a.budget.max(1))
         }
+        // A boot loop without a known audio callback cannot reach the callback cap.
+        // Keep explicit custom settings intact and record the actual limits in the request.
+        if a.ws.legacy && a.preset != 3 && self.mem["audio_callback"] == 0 {
+            req["preset"] = json!("custom");
+            req["callbacks"] = json!(0);
+            req["ms"] = json!(1);
+            req["ticks"] = json!(30_000);
+            req["budget"] = json!(8);
+        }
         a.drawer = 0;
+        distribution::mark("analysis-started");
         a.start(Work::Run(req, false), ctx)
     }
     pub(crate) fn performance_workspace(&mut self, ui: &mut Ui) {
@@ -603,80 +692,98 @@ impl Studio {
         let mut legacy = false;
         let mut go = None;
         let mut run_old = false;
-        Frame::new().inner_margin(Margin::symmetric(20,12)).show(ui,|ui|{
- let a=&mut self.analysis;
- if a.profile.is_null(){a.profile=profile()}
- let cur=a.current.clone();let empty=cur.is_none();
- ui.horizontal_wrapped(|ui|{
- ui.spacing_mut().item_spacing.x=6.;
- if a.flight.is_none(){
- launch=ui.add_enabled_ui(self.ready,|ui|action(ui,"Analyze Performance",true)).inner.on_hover_text("Capture a fresh, separate ARM execution. Your current session continues.").clicked();
- if ui.button(format!("{} settings",PRESETS[a.preset])).clicked(){a.drawer=if a.drawer==1{0}else{1}}
- }else{
- let f=a.flight.as_ref().unwrap();ui.spinner();ui.colored_label(TEAL,format!("{}   {:.1} s",f.phase,f.start.elapsed().as_secs_f32()));
- if ui.button("Cancel").clicked()||ui.input(|i|i.key_pressed(Key::Escape)){a.cancel()}
- }
- if let Some(x)=&cur{ui.separator();ui.label(RichText::new(small(&x.label,22)).strong()).on_hover_text(txt(&x.data["firmware"]));
- if ui.button("Compare").clicked(){a.open(4,2)}
- if ui.button("Close run").on_hover_text("Release this temporary analysis. Explicit saves stay in History.").clicked(){a.close_run();}
- if ui.button("Export").clicked(){a.file("Export report")}
- }
- if ui.button("History").clicked(){if a.drawer==3{a.drawer=0}else{a.start(Work::List,ui.ctx())}}
- if ui.button("Model").clicked(){a.drawer=if a.drawer==2{0}else{2}}
- if ui.selectable_label(a.page==5,"Instruction profile").on_hover_text("Original instruction profiler and stack flame graph").clicked(){a.page=if a.page==5{0}else{5};a.drawer=0;}
- });
- launch |= a.status_ui(ui,cur.as_deref(),&self.project.hash,&self.project.board,self.ready,self.mem["audio_callback"]==0);
- if let Some(x)=&cur{
- let r=&x.data;
- if r["firmware"]!=self.project.hash||r["board"]!=self.project.board||(!r["desktop"]["panel"].is_null()&&r["desktop"]["panel"]!=self.project.panel())||(!r["desktop"]["input"].is_null()&&r["desktop"]["input"]!=self.clip){
- ui.colored_label(GOLD,"Different firmware or project state   ·   Viewing the captured run");
- }else if r["scenario"]!=a.profile{ui.colored_label(GOLD,"Settings changed   ·   Results use the previous profile");}
- }
- ui.add_space(3.);ui.separator();
- if a.drawer!=0{
- let mut close=false;
- ScrollArea::vertical().id_salt("inspector-perf").max_height((ui.available_height()*0.74).max(190.)).show(ui,|ui|{
- plate(ui,ui.available_width(),|ui|{
- if a.drawer==1{a.capture_ui(ui)}else if a.drawer==3{a.history_ui(ui)}else{a.model_ui(ui,cur.as_ref().map(|x|x.data.as_ref()));}
- close=ui.button("Close inspector").clicked()||ui.input(|i|i.key_pressed(Key::Escape));
- });});
- if close{a.drawer=0}
- a.file_prompt(ui.ctx());return
- }
- if a.page==5{
- ui.horizontal(|ui|{
- if ui.button("‹  Overview").clicked(){a.open(0,0)}
- if ui.add_enabled(!self.live&&self.ready&&self.busy.is_empty(),Button::new("Capture instruction profile")).clicked(){run_old=true}
- hint(ui,"240 ms cold profile  /  reset pins");
- });
- legacy=!self.profile.is_null();return
- }
- if !empty{
- ui.horizontal_wrapped(|ui|{
- if tabs(ui,&mut a.page,&["Overview","Execution","Memory & Bus","Audio Timing","Optimizations"]){a.sub=0;}
- });
- }
- ScrollArea::vertical().id_salt(("analysis",a.page,a.sub)).auto_shrink([false,false]).show(ui,|ui|{
- ui.add_space(6.);
- if let Some(x)=cur{
- let r=x.data.as_ref();
- if a.page==1&&a.sub==1{ui.horizontal_wrapped(|ui|{if ui.add_enabled(!self.live&&self.ready&&self.busy.is_empty(),Button::new("Capture stack profile")).clicked(){run_old=true}hint(ui,"Separate 240 ms cold boot with reset pins. Stack attribution is approximate.");}); if !self.profile.is_null(){crate::inspect::flame(ui,&self.profile["folded"]);}}
- match a.page{0=>a.overview(ui,r),1=>a.execution(ui,r),2=>go=a.memory(ui,r),3=>a.audio(ui,r),_=>a.advice(ui,r)}
- }else{
- let busy=a.flight.is_some();
- ui.add_space((ui.available_height()*0.17).clamp(12.,180.));
- ui.vertical_centered(|ui|{
- plots::gauge(ui,None,0.,0.,230.);
- ui.add_space(8.);
- ui.heading(if busy{"Capturing a separate execution"}else{"Explore your firmware’s processing demand"});
- hint(ui,if busy{"Keep working or cancel at any time. Your last successful run is preserved."}else{"Start a fresh ARM capture to inspect callbacks, hotspots and memory traffic."});
- ui.add_space(6.);
- hint(ui,"The model uses the captured path. Hardware headroom is unavailable.");
- });
- }
- });
- a.file_prompt(ui.ctx());
- });
+        let profile_ready = !self.live && self.ready && self.busy.is_empty();
+        let a = &mut self.analysis;
+        if a.profile.is_null() {
+            a.profile = profile()
+        }
+        let cur = a.current.clone();
+        let extended = cur.as_ref().is_some_and(|x| x.series.is_some());
+        let stale = cur.as_ref().is_some_and(|x| {
+            !workspace::current(
+                &x.data,
+                &self.project.hash,
+                &self.project.board,
+                &self.project.panel(),
+                &self.clip,
+            )
+        });
+        let margin = if ui.available_height() < 720. {
+            Margin::symmetric(18, 8)
+        } else {
+            Margin::symmetric(22, 14)
+        };
+        Frame::new().inner_margin(margin).show(ui,|ui|{
+            launch=a.toolbar(ui,self.ready,cur.as_deref());
+            launch |= a.status_ui(ui,cur.as_deref(),&self.project.hash,&self.project.board,self.ready,self.mem["audio_callback"]==0);
+            if stale{
+                ui.colored_label(GOLD,"Different or unverified project state   ·   Captured run only");
+            }else if let Some(x)=&cur{
+                if x.data["scenario"]!=a.profile{ui.colored_label(GOLD,"Settings changed   ·   Results use the previous trace profile");}
+            }
+            if !a.ws.legacy&&self.project.board!="seed3"{
+                ui.colored_label(GOLD,"State-aware estimates require Seed3. You can still analyze the original trace.");
+            }
+            if a.drawer!=0{
+                a.inspector(ui,cur.as_deref());
+                return
+            }
+            if a.page==5{
+                ui.horizontal_wrapped(|ui|{
+                    if ui.button("‹  Overview").clicked(){a.open(0,0);a.ws.page=0;}
+                    if ui.add_enabled(profile_ready,Button::new("Capture instruction profile")).clicked(){run_old=true}
+                    hint(ui,"240 ms cold profile  /  reset pins");
+                });
+                legacy=!self.profile.is_null();
+                return
+            }
+            if extended&&!a.trace_view{
+                if tabs(ui,&mut a.ws.page,&workspace::VIEWS){a.ws.pane=0;}
+            }else if cur.is_some()&&tabs(ui,&mut a.page,&["Overview","Execution","Memory & Bus","Audio Timing","Optimizations"]){
+                a.sub=0;
+            }
+            let id=("analysis",a.page,a.sub,a.ws.page,a.ws.pane);
+            ScrollArea::vertical().id_salt(id).auto_shrink([false,false]).show(ui,|ui|{
+                ui.add_space(6.);
+                let Some(x)=cur else{
+                    controls::empty(ui,a.flight.is_some(),a.ws.legacy);
+                    return
+                };
+                let r=x.data.as_ref();
+                if let Some(series)=x.series.as_ref().filter(|_|!a.trace_view){
+                    let m=&r["m30"];
+                    if (stale || m["available"]!=true) && !(a.ws.page==5&&a.ws.pane==1){
+                        workspace::unavailable(ui,m,stale);
+                        return
+                    }
+                    match a.ws.page{
+                        0 if !workspace::qualified(m)=>a.ws.diagnostic(ui,m,series),
+                        0=>a.ws.overview(ui,m,series),
+                        1=>a.ws.timeline(ui,m,series),
+                        2=>run_old=a.ws.hotspots(ui,m,&self.profile,profile_ready),
+                        3=>a.ws.execution(ui,m),
+                        4=>go=a.ws.memory(ui,r),
+                        _=>a.optimization(ui,&x)
+                    }
+                    return
+                }
+                if a.page==1&&a.sub==1{
+                    ui.horizontal_wrapped(|ui|{
+                        if ui.add_enabled(profile_ready,Button::new("Capture stack profile")).clicked(){run_old=true}
+                        hint(ui,"Separate 240 ms cold boot with reset pins. Stack attribution is approximate.");
+                    });
+                    if !self.profile.is_null(){crate::inspect::flame(ui,&self.profile["folded"]);}
+                }
+                match a.page{
+                    0=>a.overview(ui,r,!stale),
+                    1=>a.execution(ui,r),
+                    2=>go=a.memory(ui,r),
+                    3=>a.audio(ui,r),
+                    _=>a.advice(ui,r)
+                }
+            });
+        });
+        a.file_prompt(ui.ctx());
         if launch {
             self.request_analysis(ui.ctx())
         }
@@ -688,6 +795,133 @@ impl Studio {
         }
         if legacy {
             self.performance(ui)
+        }
+    }
+}
+impl Analyzer {
+    fn toolbar(&mut self, ui: &mut Ui, ready: bool, cur: Option<&Record>) -> bool {
+        let mut launch = false;
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.;
+            if let Some(f) = &self.flight {
+                ui.colored_label(
+                    TEAL,
+                    format!(
+                        "{}   {:.1} s",
+                        controls::phase(&f.phase),
+                        f.start.elapsed().as_secs_f32()
+                    ),
+                );
+                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
+                    self.cancel()
+                }
+            } else {
+                launch = ui
+                    .add_enabled_ui(ready && self.file_op.is_empty(), |ui| {
+                        action(ui, "Analyze Performance", true)
+                    })
+                    .inner
+                    .on_hover_text(
+                        "Capture a fresh, separate ARM execution. Your current session continues.",
+                    )
+                    .clicked();
+                let suffix = if self.ws.legacy { " · Trace" } else { "" };
+                if ui
+                    .button(format!("{} settings{suffix}", PRESETS[self.preset]))
+                    .clicked()
+                {
+                    self.drawer = if self.drawer == 1 { 0 } else { 1 }
+                }
+            }
+            let extended = cur.is_some_and(|x| x.series.is_some());
+            if let Some(x) = cur {
+                ui.separator();
+                ui.label(
+                    RichText::new(small(
+                        &x.label,
+                        if ui.available_width() > 875. { 30 } else { 24 },
+                    ))
+                    .strong(),
+                )
+                .on_hover_text(txt(&x.data["firmware"]));
+                if ui.button("Compare").clicked() {
+                    if extended && !self.trace_view {
+                        self.open(0, 0);
+                        self.ws.page = 5;
+                        self.ws.pane = 1;
+                    } else {
+                        self.open(4, 2);
+                    }
+                }
+                if ui
+                    .add_enabled(self.available(), Button::new("Close run"))
+                    .on_hover_text(
+                        "Release this temporary analysis. Explicit saves stay in History.",
+                    )
+                    .clicked()
+                {
+                    self.close_run();
+                }
+                if ui
+                    .add_enabled(self.available(), Button::new("Export"))
+                    .clicked()
+                {
+                    self.file("Export report")
+                }
+            }
+            if ui
+                .add_enabled(self.available(), Button::new("History"))
+                .clicked()
+            {
+                if self.drawer == 3 {
+                    self.drawer = 0
+                } else {
+                    self.start(Work::List, ui.ctx())
+                }
+            }
+            ui.menu_button("Tools", |ui| {
+                if extended
+                    && ui
+                        .button(if self.trace_view {
+                            "State-aware results"
+                        } else {
+                            "Original trace explorer"
+                        })
+                        .clicked()
+                {
+                    self.trace_view = !self.trace_view;
+                    self.open(0, 0);
+                    ui.close();
+                }
+                if ui.button("Original trace model").clicked() {
+                    self.drawer = if self.drawer == 2 { 0 } else { 2 };
+                    ui.close();
+                }
+                if ui.button("Instruction profile").clicked() {
+                    self.open(5, 0);
+                    ui.close();
+                }
+            });
+        });
+        launch
+    }
+    fn inspector(&mut self, ui: &mut Ui, cur: Option<&Record>) {
+        let mut close = false;
+        ScrollArea::vertical()
+            .id_salt(("inspector-perf", self.drawer))
+            .show(ui, |ui| {
+                plate(ui, ui.available_width(), |ui| {
+                    match self.drawer {
+                        1 => self.configure(ui),
+                        3 => self.history_ui(ui),
+                        _ => self.model_ui(ui, cur.map(|x| x.data.as_ref())),
+                    }
+                    close = ui.button("Close inspector").clicked()
+                        || ui.input(|i| i.key_pressed(Key::Escape));
+                });
+            });
+        if close {
+            self.drawer = 0
         }
     }
 }

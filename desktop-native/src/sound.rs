@@ -1,4 +1,4 @@
-//! No monitor device. Audition advances a muted playhead over actual codec data.
+//! Cursor follows the presentation owner. Physical routing requires a separate opt-in.
 use super::*;
 use std::f32::consts::TAU;
 type Stereo = [f32; 2];
@@ -85,11 +85,9 @@ pub struct Audio {
     pub scope: Vec<Stereo>,
     pub play: bool,
     pub cursor: f32,
-    last: f64,
     zoom: f32,
     pan: f32,
     selection: Option<(f32, f32)>,
-    looping: bool,
     pub source: bool,
     pub hide: bool,
     pub peaks: [f32; 4],
@@ -278,7 +276,7 @@ impl Audio {
             );
         }
     }
-    fn timeline(&mut self, ui: &mut Ui, h: f32) {
+    fn timeline(&mut self, ui: &mut Ui, h: f32, seek: bool) {
         let (r, resp) =
             ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click_and_drag());
         let p = ui.painter_at(r);
@@ -286,28 +284,6 @@ impl Audio {
         let labels = 117.;
         let boxr = Rect::from_min_max(r.min + vec2(labels, 30.), r.max - vec2(10., 10.));
         let n = self.input.pcm.len().max(self.out.pcm.len()).max(1) as f32;
-        let t = ui.input(|s| s.time);
-        if self.play {
-            self.cursor += (t - self.last).clamp(0., 0.1) as f32 * 48000.;
-            let (l, end) = if self.looping {
-                self.selection.unwrap_or((0., n))
-            } else {
-                (0., n)
-            };
-            if self.looping && self.cursor < l {
-                self.cursor = l;
-            }
-            if self.cursor >= end {
-                if self.looping {
-                    self.cursor = l
-                } else {
-                    self.play = false;
-                    self.cursor = 0.
-                }
-            }
-            ui.ctx().request_repaint_after(Duration::from_millis(32))
-        }
-        self.last = t;
         self.zoom = self.zoom.clamp(1., 500.);
         let mut len = n / self.zoom;
         if resp.hovered() {
@@ -325,7 +301,7 @@ impl Audio {
         self.pan = self.pan.clamp(0., (n - len).max(0.));
         let index = |x: f32| self.pan + ((x - boxr.left()) / boxr.width()).clamp(0., 1.) * len;
         let x = |f: f32| boxr.left() + boxr.width() * (f - self.pan) / len;
-        if let Some(m) = resp.interact_pointer_pos() {
+        if let Some(m) = resp.interact_pointer_pos().filter(|_| seek) {
             if resp.clicked() {
                 self.cursor = index(m.x);
                 self.selection = None
@@ -334,7 +310,6 @@ impl Audio {
                 let a = index(ui.input(|s| s.pointer.press_origin().unwrap_or(m)).x);
                 let b = index(m.x);
                 self.selection = Some((a.min(b), a.max(b)));
-                self.looping = true;
                 self.cursor = a.min(b);
             }
         }
@@ -460,7 +435,136 @@ fn grid(p: &Painter, r: Rect, x: i32, y: i32) {
     }
 }
 impl Studio {
+    fn preview_panel(&mut self, ui: &mut Ui) {
+        let mode = if self.monitor.live_input {
+            "Live input   /   48 kHz"
+        } else if self.live {
+            "Buffered Preview   /   48 kHz"
+        } else if self.offline {
+            "Offline Render   /   WAV"
+        } else {
+            "Buffered Preview   /   48 kHz"
+        };
+        section(ui, mode);
+        if !self.live && !self.offline && self.monitor.live_input && self.monitor.api != "reference"
+        {
+            ui.label(self.monitor.preset);
+            ui.small(format!(
+                "WASAPI {} · {} ARM frames",
+                self.monitor.api, self.monitor.transfer
+            ));
+            ui.small(format!(
+                "Target {:.1} ms before output",
+                self.monitor.target as f32 / 48.
+            ));
+            if ui.button("Audio setup").clicked() {
+                self.monitor.setup = true;
+            }
+        } else if !self.live && !self.offline {
+            ui.horizontal(|ui| {
+                ui.label("Buffer");
+                ComboBox::from_id_salt("frames")
+                    .selected_text(format!("{} frames", self.project.frames))
+                    .show_ui(ui, |ui| {
+                        for j in [32, 64, 128, 256, 512, 1024, 2048, 4096] {
+                            ui.selectable_value(&mut self.project.frames, j, j.to_string());
+                        }
+                    });
+            });
+            if self.monitor.live_input || self.monitor.policy == "manual" {
+                ui.add(Slider::new(&mut self.project.blocks, 1..=16).text("blocks"));
+                ui.small(format!(
+                    "{:.1} ms requested queue",
+                    (self.project.frames * self.project.blocks) as f32 / 48.
+                ));
+            } else {
+                ui.small(format!(
+                    "{} policy · full-file loop {}",
+                    self.monitor.policy,
+                    if self.monitor.looping { "on" } else { "off" }
+                ));
+            }
+            ui.small("Setup for devices and routing. Run uses software only for files.");
+        }
+        if self.live {
+            let v = &self.status;
+            let ready = v["primed"] == true;
+            let lost = num(&v["preview_missed_frames"]) > 0.
+                || num(&v["monitor"]["monitor_underruns"]) > 0.;
+            let (message, tint) = if v["peripheral_only"] == true {
+                ("Waiting for firmware audio", DIM)
+            } else if v["preview_refilling"] == true {
+                ("Gap · refilling queue", GOLD)
+            } else if !ready {
+                ("Filling queue", DIM)
+            } else if lost {
+                ("Running · gaps recorded", GOLD)
+            } else {
+                (
+                    if self.monitor.live_input {
+                        "Instrument · 48 kHz"
+                    } else {
+                        "Playing · 48 kHz"
+                    },
+                    TEAL,
+                )
+            };
+            ui.colored_label(tint, message);
+            let queued = num(&v["output_frames"]) / 48.;
+            let lead = num(&v["preview_lead_ms"]);
+            if self.monitor.live_input {
+                if let Some(t) = v["monitor"]["monitor_pipeline_ms"].as_f64() {
+                    row(ui, "Software queue", format!("{t:.1} ms"), FG);
+                }
+                if let Some(t) = v["monitor"]["monitor_period_frames"].as_u64() {
+                    ui.small(format!("WASAPI {} · {t} frame period", self.monitor.api));
+                }
+            } else {
+                row(ui, "Queued", format!("{queued:.1} / {lead:.1} ms"), FG);
+            }
+            if let Some(x) = v["speed"].as_f64() {
+                row(ui, "Render pace", format!("{x:.2}×"), FG);
+            }
+            row(
+                ui,
+                "Output gaps",
+                txt(&v["output_underruns"]),
+                if lost { GOLD } else { FG },
+            );
+            ui.collapsing("Transport details", |ui| {
+                for (label, key) in [
+                    ("Late periods", "preview_late_callbacks"),
+                    ("Missed frames", "preview_missed_frames"),
+                    ("Recoveries", "preview_recoveries"),
+                    ("Input frames", "input_frames"),
+                    ("Input overruns", "input_overruns"),
+                ] {
+                    row(ui, label, txt(&v[key]), FG);
+                }
+                if let Some(x) = v["preview_peak_late_ms"].as_f64() {
+                    row(ui, "Peak wake delay", format!("{x:.2} ms"), FG);
+                }
+                ui.small("Controls follow queued audio. Pace is virtual audio per host second.");
+                if let Some(ms) = v["preview_control_ms"].as_f64() {
+                    row(ui, "Control delay", format!("{ms:.1} ms"), FG);
+                }
+                ui.small("Physical round trip unmeasured.");
+            });
+        } else if let Some(s) = self.stats["speed"].as_f64() {
+            row(ui, "Render throughput", format!("{s:.2}×"), TEAL);
+            row(ui, "DAC frames", self.audio.out.pcm.len(), FG);
+            row(
+                ui,
+                "SAI underruns",
+                txt(&self.stats["health"]["underruns"]),
+                FG,
+            )
+        } else {
+            ui.colored_label(DIM, "Run for buffer telemetry or render offline.");
+        }
+    }
     pub fn sound(&mut self, ui: &mut Ui) {
+        self.audio_strip(ui);
         let tall = ui.available_height() > 790.;
         let available = ui.available_height();
         let monitor_h = if self.audio.focus == 3 {
@@ -477,7 +581,7 @@ impl Studio {
                 .show_inside(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(if self.live { "Buffered tap" } else { "Analyze" })
+                            RichText::new(if self.live { "ARM signal" } else { "Analyze" })
                                 .color(DIM),
                         );
                         for (s, source) in [("Input", true), ("Processed", false)] {
@@ -637,7 +741,7 @@ impl Studio {
                                                 &p,
                                                 r.center_top() + vec2(0., 10.),
                                                 MID,
-                                                &c.label,
+                                                fitted(&p, &c.label, FontId::proportional(15.), r.width() - 8.),
                                                 15.,
                                                 FG,
                                             );
@@ -702,58 +806,7 @@ impl Studio {
                                 ScrollArea::vertical()
                                     .id_salt("configuration")
                                     .show(ui, |ui| {
-                                        section(ui, "File transport   /   Muted");
-                                        ui.add_enabled_ui(!self.live, |ui| {
-                                            ui.horizontal(|ui| {
-                                                ui.label("Buffer");
-                                                ComboBox::from_id_salt("frames")
-                                                    .selected_text(format!(
-                                                        "{} frames",
-                                                        self.project.frames
-                                                    ))
-                                                    .show_ui(ui, |ui| {
-                                                        for j in
-                                                            [64, 128, 256, 512, 1024, 2048, 4096]
-                                                        {
-                                                            ui.selectable_value(
-                                                                &mut self.project.frames,
-                                                                j,
-                                                                j.to_string(),
-                                                            );
-                                                        }
-                                                    });
-                                            });
-                                            ui.add(
-                                                Slider::new(&mut self.project.blocks, 1..=16)
-                                                    .text("blocks"),
-                                            );
-                                        });
-                                        ui.add_space(4.);
-                                        ui.separator();
-                                        if self.live {
-                                            for (k, n) in [
-                                                ("Input frames", "input_frames"),
-                                                ("Output frames", "output_frames"),
-                                                ("Underruns", "output_underruns"),
-                                                ("Overruns", "input_overruns"),
-                                            ] {
-                                                row(ui, k, txt(&self.status[n]), FG)
-                                            }
-                                        } else if let Some(s) = self.stats["speed"].as_f64() {
-                                            row(ui, "Render throughput", format!("{s:.2}×"), TEAL);
-                                            row(ui, "DAC frames", self.audio.out.pcm.len(), FG);
-                                            row(
-                                                ui,
-                                                "SAI underruns",
-                                                txt(&self.stats["health"]["underruns"]),
-                                                FG,
-                                            )
-                                        } else {
-                                            ui.colored_label(
-                                                DIM,
-                                                "Run for buffer telemetry or render offline.",
-                                            );
-                                        }
+                                        self.preview_panel(ui);
                                     });
                             },
                         );
@@ -781,24 +834,19 @@ impl Studio {
                         }
                     });
                     ui.separator();
-                    if tool(
-                        ui,
-                        if self.audio.play { 8 } else { 6 },
-                        "",
-                        "Muted playback",
-                        false,
-                        false,
-                    )
-                    .clicked()
-                    {
-                        self.audio.play = !self.audio.play;
-                    }
-                    if tool(ui, 7, "", "Rewind", false, false).clicked() {
-                        self.audio.play = false;
-                        self.audio.cursor = 0.;
-                    }
-                    if pill(ui, "Loop", self.audio.looping).clicked() {
-                        self.audio.looping = !self.audio.looping
+                    if !self.monitor.live_input {
+                        ui.add_enabled_ui(!self.live && self.busy.is_empty(), |ui| {
+                            if tool(ui, 7, "", "Reset start marker", false, false).clicked() {
+                                self.audio.cursor = 0.;
+                                self.monitor.offset = 0;
+                            }
+                            if pill(ui, "Loop", self.monitor.looping)
+                                .on_hover_text("Loop the whole file, preserving firmware state")
+                                .clicked()
+                            {
+                                self.monitor.looping = !self.monitor.looping;
+                            }
+                        });
                     }
                     ui.monospace(format!("{:.3} s", self.audio.cursor / 48000.));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -832,7 +880,13 @@ impl Studio {
                 });
                 ui.add_space(4.);
                 let h = ui.available_height();
-                self.audio.timeline(ui, h.max(96.));
+                let before = self.audio.cursor;
+                let can_seek = !self.live && !self.monitor.live_input && self.busy.is_empty();
+                self.audio.timeline(ui, h.max(76.), can_seek);
+                if can_seek && before != self.audio.cursor {
+                    self.monitor.offset = (self.audio.cursor as u64)
+                        .min(self.audio.input.pcm.len().saturating_sub(1) as u64);
+                }
             });
     }
 }

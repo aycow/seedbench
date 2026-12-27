@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from profiling.cpu import analyze, callback_address, functions
 
@@ -13,8 +13,9 @@ class CPUChecks(unittest.TestCase):
         rows = dict(cpu=[(10, 10, 1000)], block=[(4, 2, 4), (12, 2, 4), (22, 1, 2)],
                     edge=[(4, 2, 12, 2), (12, 1, 4, 1)],
                     callbacks=[("enter", 2, 100, 48), ("return", 4, 110), ("enter", 9, 800, 48)])
-        with patch("profiling.cpu.disassembly", return_value=[(4, "mov"), (6, "blx"), (12, "bx")]):
-            report = analyze(None, symbols, rows, 12)
+        code = bytes.fromhex("0020 8047 00bf 00bf 7047")
+        with patch("profiling.thumb.executable_segments", return_value=[(4, code)]):
+            report = analyze(Mock(), symbols, rows, 12)
         self.assertEqual(report["calls"], [dict(site=6, caller="Start", callee="Process",
                                                  target=12, calls=2)])
         self.assertEqual(report["functions"][-1]["name"], "[unattributed]")

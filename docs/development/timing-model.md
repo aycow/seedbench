@@ -15,6 +15,8 @@ The nominal callback budget equals core frequency multiplied by frames per block
 
 Check the evidence label beside the gauge. When the model cannot assign a cost to an observed request, the conditional estimate leaves it unpriced. Subtracting that percentage from 100 would suggest hardware headroom the trace cannot establish. A missing estimate means insufficient evidence, even for an apparently simple callback.
 
+Selected Seed3 callback paths use a model calibrated against physical measurements. The estimates describe modeled execution costs. They cannot certify whole-system deadlines, external SDRAM timing or live input latency.
+
 The pipeline viewer uses bounded samples. The trace may contain only a prefix of the emulated interval. Function rankings and cache views are bounded too. Sensitivity is a comparison between assumptions. It supplies no physical calibration or statistical confidence interval. Validate deadline and thermal conclusions on real hardware.
 
 ## Source orientation

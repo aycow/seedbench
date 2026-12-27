@@ -185,6 +185,7 @@ fn pointer_and_workspace_sync() {
     theme(&ctx);
     let t = Instant::now();
     let mut a = Studio {
+        monitor: Default::default(),
         analysis: Default::default(),
         local: Default::default(),
         prefs: Default::default(),
@@ -206,11 +207,13 @@ fn pointer_and_workspace_sync() {
         backend_ready: false,
         source_intro: false,
         first_frame: true,
+        software_device: None,
         #[cfg(windows)]
         placement: Default::default(),
         restart: false,
         busy: String::new(),
         fault: String::new(),
+        retry_job: None,
         live: false,
         paused: false,
         status: Value::Null,
@@ -590,4 +593,19 @@ fn rotated_label_clearance() {
             }
         }
     }
+}
+
+#[test]
+fn fitted_labels_respect_width_and_utf8() {
+    let ctx = Context::default();
+    let _ = ctx.run(Default::default(), |ctx| {
+        let p = ctx.debug_painter();
+        let f = FontId::proportional(13.);
+        let s = "Åudio — long project name";
+        assert_eq!(fitted(&p, s, f.clone(), 1000.), s);
+        assert_eq!(fitted(&p, s, f.clone(), 0.), "");
+        let t = fitted(&p, s, f.clone(), 45.);
+        assert!(t.ends_with('…'));
+        assert!(p.layout_no_wrap(t, f, FG).size().x <= 45.);
+    });
 }
