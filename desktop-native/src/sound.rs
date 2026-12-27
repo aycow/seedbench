@@ -741,7 +741,12 @@ impl Studio {
                                                 &p,
                                                 r.center_top() + vec2(0., 10.),
                                                 MID,
-                                                fitted(&p, &c.label, FontId::proportional(15.), r.width() - 8.),
+                                                fitted(
+                                                    &p,
+                                                    &c.label,
+                                                    FontId::proportional(15.),
+                                                    r.width() - 8.,
+                                                ),
                                                 15.,
                                                 FG,
                                             );

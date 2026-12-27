@@ -827,7 +827,7 @@ impl Studio {
                 i.pointer.is_decidedly_dragging(),
             )
         });
-        if pressed || !held || pointer.is_none() || !self.dialog.is_empty() {
+        if pressed || !held || pointer.is_none() || !self.dialog.is_empty() || self.monitor.setup {
             self.bench.canvas_press = None;
         }
         if ctx.input(|i| i.key_pressed(Key::Escape) || !i.focused) {
@@ -1360,6 +1360,7 @@ impl Studio {
             vec2(550., 280.)
         };
         let background = r.contains(m)
+            && !self.monitor.setup
             && !open
             && self.dialog.is_empty()
             && self.bench.drag.is_none()

@@ -38,3 +38,4 @@ timing/target/
 !compatibility/projects/*/project.daisy
 experiments/native-probe/target/
 desktop-native/target/
+study31/model/target/

@@ -438,9 +438,15 @@ pub fn row(ui: &mut Ui, k: &str, s: impl ToString, c: Color32) {
     let key_font = FontId::proportional(13.);
     let value_font = FontId::monospace(13.);
     let space = (r.width() - 12.).max(0.);
-    let vw = p.layout_no_wrap(value.clone(), value_font.clone(), c).size().x;
+    let vw = p
+        .layout_no_wrap(value.clone(), value_font.clone(), c)
+        .size()
+        .x;
     let key = fitted(p, k, key_font.clone(), (space - vw).max(space * 0.42));
-    let kw = p.layout_no_wrap(key.clone(), key_font.clone(), DIM).size().x;
+    let kw = p
+        .layout_no_wrap(key.clone(), key_font.clone(), DIM)
+        .size()
+        .x;
     let shown = fitted(p, &value, value_font.clone(), space - kw);
     if key != k || shown != value {
         response.on_hover_text(format!("{k}\n{value}"));

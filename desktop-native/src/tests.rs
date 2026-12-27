@@ -280,6 +280,15 @@ fn pointer_and_workspace_sync() {
         step(a, vec![Event::PointerMoved(q)]);
         step(a, vec![button(q, false, PointerButton::Primary)]);
     };
+    let original = a.bench.pan;
+    let before = a.project.panel();
+    let blank = pos2(594., 204.);
+    let offset = vec2(47., -18.);
+    drag(&mut a, blank, blank + offset);
+    assert_eq!(a.bench.pan, original + offset);
+    assert_eq!(a.project.panel(), before);
+    drag(&mut a, blank + offset, blank);
+    assert_eq!(a.bench.pan, original);
     drag(&mut a, pos2(227., 385.), pos2(227., 355.));
     let changed = a.project.parts[0].v();
     assert!(changed > 0.5);
