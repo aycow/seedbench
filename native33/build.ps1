@@ -16,4 +16,12 @@ if ($NegativePoll) {
 }
 & cmd.exe /d /s /c $cl
 if ($LASTEXITCODE) {throw 'Native audio compilation failed'}
-Get-FileHash -LiteralPath $dll
+# Windows PowerShell launched from a different shell may lack Get-FileHash.
+$sha = [System.Security.Cryptography.SHA256]::Create()
+try {
+    $bytes = [System.IO.File]::ReadAllBytes($dll)
+    $hash = [System.BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '')
+    [PSCustomObject]@{ Algorithm = 'SHA256'; Hash = $hash; Path = $dll }
+} finally {
+    $sha.Dispose()
+}
