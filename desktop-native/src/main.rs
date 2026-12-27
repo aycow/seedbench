@@ -21,6 +21,7 @@ mod routes;
 use hardware::*;
 mod app;
 mod inspect;
+mod monitor;
 mod perf;
 mod qa;
 mod sound;
@@ -35,6 +36,7 @@ const DRAWERS: [&str; 4] = ["Console", "Diagnostics", "Oscilloscope", "Events"];
 struct Bench {
     routes: routes::Cache,
     pan_mode: bool,
+    canvas_press: Option<(Pos2, Vec2)>,
     wire_mode: bool,
     pinned: Option<usize>,
     dismiss: bool,
@@ -79,6 +81,7 @@ struct Studio {
     pins: Vec<Pin>,
     bench: Bench,
     audio: Audio,
+    monitor: monitor::Monitor,
     undo: VecDeque<Project>,
     redo: Vec<Project>,
     tab: usize,
@@ -87,11 +90,13 @@ struct Studio {
     backend_ready: bool,
     source_intro: bool,
     first_frame: bool,
+    software_device: Option<wgpu::Device>,
     #[cfg(windows)]
     placement: placement::Placement,
     restart: bool,
     busy: String,
     fault: String,
+    retry_job: Option<&'static str>,
     live: bool,
     paused: bool,
     status: Value,
@@ -230,7 +235,7 @@ fn main() -> eframe::Result {
                 format!("{} · {:?} · {}", gpu.name, gpu.backend, gpu.driver),
             );
             let mut a = Studio {
-                analysis: Default::default(),
+                analysis: perf::Analyzer::standard(),
                 local: distribution::Local::read(),
                 prefs: Default::default(),
                 bridge: Bridge::new(ctx.clone()),
@@ -243,6 +248,7 @@ fn main() -> eframe::Result {
                     ..Default::default()
                 },
                 audio: Default::default(),
+                monitor: Default::default(),
                 undo: VecDeque::new(),
                 redo: vec![],
                 tab: 0,
@@ -251,11 +257,20 @@ fn main() -> eframe::Result {
                 backend_ready: false,
                 source_intro: args.iter().any(|s| s == "--welcome"),
                 first_frame: true,
+                software_device: cc
+                    .wgpu_render_state
+                    .as_ref()
+                    .filter(|_| {
+                        gpu.backend == wgpu::Backend::Dx12
+                            && gpu.device_type == wgpu::DeviceType::Cpu
+                    })
+                    .map(|s| s.device.clone()),
                 #[cfg(windows)]
                 placement: Default::default(),
                 restart: false,
                 busy: String::new(),
                 fault: String::new(),
+                retry_job: None,
                 live: false,
                 paused: false,
                 status: Value::Null,

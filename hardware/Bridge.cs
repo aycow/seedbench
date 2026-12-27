@@ -103,6 +103,88 @@ namespace Antmicro.Renode.Peripherals
             }
         }
 
+        // Pinned Renode 1.17.1, one machine, one owner. Keep the clock domain
+        // and dispatcher threads alive between requests. Grant exactly the
+        // current input's duration. No background advancement or lookahead.
+        // This uses the bounded loop from MasterTimeSource.RunFor with the
+        // lifecycle separated from the individual grants. Startup checks all
+        // internal signatures before changing any machine state.
+        private sealed class StreamClock : IDisposable
+        {
+            private delegate bool Advance(out TimeInterval elapsed, TimeInterval? limit);
+            private Advance advance;
+            private Action wait;
+            private IDisposable started, active, domain;
+            private Emulation owner;
+
+            public void Open(Emulation emulation, Machine machine)
+            {
+                if(owner != null || emulation.IsStarted) throw new InvalidOperationException();
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var master = emulation.MasterTimeSource;
+                var type = typeof(TimeSourceBase);
+                var start = type.GetMethod("ObtainStartedState", flags).CreateDelegate<Func<IDisposable>>(master);
+                var activate = type.GetMethod("ObtainSourceActiveState", flags).CreateDelegate<Func<IDisposable>>(master);
+                wait = type.GetMethod("WaitIfBlocked", flags).CreateDelegate<Action>(master);
+                advance = type.GetMethod("InnerExecute", flags).CreateDelegate<Advance>(master);
+                typeof(MasterTimeSource).GetMethod("EnsureDispatcherExited", flags).Invoke(master, null);
+                owner = emulation;
+                emulation.ExternalsManager.Start();
+                machine.Start();
+                started = start();
+                active = activate();
+                domain = TimeDomainsManager.Instance.RegisterCurrentThread(
+                    () => new TimeStamp(master.ElapsedVirtualTime, master.Domain));
+            }
+
+            // A single master dispatch per supplied block, capped at 100 ms.
+            // The per-CPU instruction clock, SAI timer and DMA still execute
+            // individually. Never grant beyond actual input or a timed edge.
+            public void Fast(bool enable)
+            {
+                if(owner == null) throw new InvalidOperationException();
+                var master = owner.MasterTimeSource;
+                if(enable)
+                {
+                    if(fast) return;
+                    saved = master.Quantum;
+                    master.Quantum = TimeInterval.FromMicroseconds(100000);
+                }
+                else if(fast) master.Quantum = saved;
+                fast = enable;
+            }
+
+            private bool fast;
+            private TimeInterval saved;
+
+            public void Run(Emulation emulation, TimeInterval span)
+            {
+                if(owner == null)
+                {
+                    emulation.RunFor(span);
+                    return;
+                }
+                while(span.Ticks > 0)
+                {
+                    wait();
+                    advance(out var elapsed, span);
+                    span -= elapsed;
+                }
+            }
+
+            public void Dispose()
+            {
+                if(owner == null) return;
+                Fast(false);
+                using(started)
+                using(active)
+                using(domain) { }
+                owner.PauseAll();
+                owner = null;
+                domain = active = started = null;
+            }
+        }
+
         public static void ServeSeed(this CortexM cpu, H7Sai sai, Stereo24 codec,
             H7StreamDma dma, int port, string token)
         {
@@ -129,6 +211,7 @@ namespace Antmicro.Renode.Peripherals
             var dac = Array.Empty<byte>();
             var pulses = new Dictionary<int, Pulse>();
             using(var timer = new TimerRequest())
+            using(var clock = new StreamClock())
             using(var peer = new TcpClient("127.0.0.1", port))
             using(var stream = peer.GetStream())
             using(var reader = new BinaryReader(stream))
@@ -147,7 +230,7 @@ namespace Antmicro.Renode.Peripherals
                         case 0: return;
                         case 1:
                             if(value < 0 || value > 10000000000L) throw new InvalidDataException();
-                            if(value > 0) emulation.RunFor(TimeInterval.FromNanoseconds((ulong)value));
+                            if(value > 0) clock.Run(emulation, TimeInterval.FromNanoseconds((ulong)value));
                             break;
                         case 2:
                             ports[id / 16].OnGPIO(id % 16, value != 0);
@@ -192,7 +275,7 @@ namespace Antmicro.Renode.Peripherals
                             var before = sai.Slots;
                             codec.SetBuffers(adc, dac);
                             var period = (1000000000UL + sai.SlotRate - 1) / sai.SlotRate;
-                            emulation.RunFor(TimeInterval.FromNanoseconds((ulong)id * 2 * period));
+                            clock.Run(emulation, TimeInterval.FromNanoseconds((ulong)id * 2 * period));
                             if(codec.Written != dac.Length || codec.InputSlots != id * 2 ||
                                sai.Slots - before != (ulong)id * 2)
                                 throw new InvalidDataException("SAI stream stopped or changed rate");
@@ -227,6 +310,34 @@ namespace Antmicro.Renode.Peripherals
                             if(spi == null || uart == null) throw new InvalidOperationException();
                             spi.Snapshot(writer);
                             uart.Snapshot(writer);
+                            break;
+                        case 14:
+                            // The caller selects this only in uninstrumented stream sessions.
+                            if(id == 1)
+                            {
+                                if(!machine.TryGetByName("sysbus.d2", out Memory.MappedMemory d2) ||
+                                    d2.Size != 0x48000)
+                                    throw new InvalidOperationException("Seed D2 memory unavailable");
+                                dma.AudioEndpoints(sai, d2);
+                            }
+                            else if(id == 0) dma.AudioEndpoints(null, null);
+                            else if(id != 2) throw new InvalidDataException("Invalid audio path");
+                            writer.Write(dma.DirectBeats);
+                            break;
+                        case 15:
+                            if(id == 1) clock.Open(emulation, machine);
+                            else if(id == 0)
+                            {
+                                dma.SkipStableIRQ = sai.SkipStableIRQ = false;
+                                clock.Dispose();
+                            }
+                            else throw new InvalidDataException("Invalid clock mode");
+                            break;
+                        case 33:
+                            if(id != 0 && (id != 1 || sai.SlotRate != 96029 || sai.Slots % 2 != 0))
+                                throw new InvalidDataException("Expected persistent 48 kHz stereo stream");
+                            clock.Fast(id == 1);
+                            dma.SkipStableIRQ = sai.SkipStableIRQ = id == 1;
                             break;
                         case 11:
                             writer.Write(timer.Enable() ? 1u : 0u);

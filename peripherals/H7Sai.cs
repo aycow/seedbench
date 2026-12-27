@@ -96,7 +96,7 @@ namespace Antmicro.Renode.Peripherals.Sound
                     if(block.Fifo.Count < 8) block.Fifo.Enqueue(value & 0xffffff);
                     break;
             }
-            UpdateIRQ();
+            UpdateIRQ((offset - 4) % 32 != 28);
         }
 
         private void ConfigureClock()
@@ -173,7 +173,15 @@ namespace Antmicro.Renode.Peripherals.Sound
             line.Unset();
         }
 
-        private void UpdateIRQ() => IRQ.Set(((a.Status & a.Mask | b.Status & b.Mask) & 0x7f) != 0);
+        public bool SkipStableIRQ { get; set; }
+
+        private void UpdateIRQ(bool registerWrite = false)
+        {
+            // A mask write always refreshes the line. Data movement alone
+            // cannot assert an interrupt while both masks are clear.
+            if(SkipStableIRQ && !registerWrite && (a.Mask | b.Mask) == 0) return;
+            IRQ.Set(((a.Status & a.Mask | b.Status & b.Mask) & 0x7f) != 0);
+        }
 
         private sealed class Block
         {

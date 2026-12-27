@@ -60,6 +60,7 @@ namespace Antmicro.Renode.Peripherals
             });
             cpu.SetHookAtBlockBegin(Begin);
             cpu.SetHookAtBlockEnd(Block);
+            traceMemory = memory;
             if(memory) cpu.SetHookAtMemoryAccess(Access);
         }
 
@@ -84,6 +85,11 @@ namespace Antmicro.Renode.Peripherals
                     writer.WriteLine($"coverage {events.Count} {dropped} {chars} {omittedBlocks} {omittedEdges} {omittedTouches}");
                 }
                 writer.WriteLine($"stack {minimum} {deepest} {samples}");
+                if(traceMemory)
+                {
+                    writer.WriteLine($"sdram {reads} {writes} {readBytes} {writeBytes} {contiguous} {sameLine} {spans} {crossings} {controllerDrops} {early}");
+                    foreach(var entry in controller) writer.WriteLine(entry);
+                }
                 foreach(var page in touched)
                     writer.WriteLine($"touch {page.Key} {page.Value}");
             }
@@ -174,7 +180,31 @@ namespace Antmicro.Renode.Peripherals
         private void Access(ulong pc, MemoryOperation operation, ulong address,
             ulong physical, uint width, ulong value)
         {
+            // Profile-only summaries. Retain register values but no user samples.
+            if(physical >= 0x52004140 && physical <= 0x52004157 &&
+               (operation == MemoryOperation.MemoryIOWrite || operation == MemoryOperation.MemoryWrite))
+            {
+                if(controller.Count < 32)
+                    controller.Add($"fmc {total} {physical} {width} {value}");
+                else controllerDrops++;
+                if(physical == 0x52004154 && width == 4) refreshSeen = (value & 0x3ffe) != 0;
+            }
             if(operation != MemoryOperation.MemoryRead && operation != MemoryOperation.MemoryWrite) return;
+            if(width > 0 && physical < 0xc4000000 && physical + width > 0xc0000000)
+            {
+                if(physical < 0xc0000000 || physical + width > 0xc4000000) crossings++;
+                else
+                {
+                    if(!refreshSeen) early++;
+                    if(previousEnd == physical) contiguous++;
+                    if(previousLine == (physical >> 5)) sameLine++;
+                    if((physical & 31) + width > 32) spans++;
+                    previousLine = physical >> 5;
+                    previousEnd = physical + width;
+                    if(operation == MemoryOperation.MemoryRead) { reads++; readBytes += width; }
+                    else { writes++; writeBytes += width; }
+                }
+            }
             // Mark distinct CPU data bytes, including accesses spanning two words.
             while(width > 0)
             {
@@ -213,6 +243,11 @@ namespace Antmicro.Renode.Peripherals
         private uint previousCount;
         private bool pendingInterrupt;
         private readonly CortexM cpu;
+        private readonly bool traceMemory;
+        private readonly List<string> controller = new List<string>();
+        private ulong reads, writes, readBytes, writeBytes, contiguous, sameLine, spans, crossings;
+        private ulong previousEnd, previousLine, controllerDrops, early;
+        private bool refreshSeen;
         private readonly Dictionary<ulong, uint> touched = new Dictionary<ulong, uint>();
         private uint minimum = uint.MaxValue;
         private ulong deepest, samples;

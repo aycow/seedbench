@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -163,11 +162,8 @@ def stimulus(value):
     return data,wav.name
 
 def it_sites(folder):
-    from pack import disassemble
-    # GNU produces the list of IT starts. A missing site never supplies a guessed predicate.
-    lines = disassemble(folder)
-    sites = [int(pc,16) for pc in re.findall(r"(?im)^\s*([a-f0-9]+):\s+bf[a-f0-9]{2}\s+it[et]{0,3}\s",lines)]
-    return sites if len(sites)<=4096 else []
+    from profiling.thumb import predicate_sites
+    return predicate_sites((folder/"input.elf").read_bytes())
 
 def select_limits(req):
     preset = req.get("preset","quick").lower()
@@ -202,11 +198,16 @@ class StorageLimit(ValueError):
                 callbacks=0, budget=min(8,limits["max_bytes"]//MiB),
             )
 
-def capture(req,elf,work,trace,notify,identity,exe,partial):
+def capture(req,elf,work,trace,notify,identity,exe,partial,context=None):
     from acquire import observe, RENODE
     from hardware.session import private_config, temporary_env, monitor_temp
     from pack import pack
     preset,opts = select_limits(req)
+    if context is not None and preset != "custom":
+        # Bound the legacy diagnostics to one complete span. The survey
+        # independently covers the full requested callback population.
+        opts["callbacks"]=1
+        opts["budget"]=max(opts["budget"],{"quick":32,"standard":64,"detailed":96}[preset])
     if not PACKAGED:
         for name in ("platforms","audio","scripts","peripherals","timing"):
             (work/name).mkdir()
@@ -221,7 +222,8 @@ def capture(req,elf,work,trace,notify,identity,exe,partial):
     metadata.update(firmware_filename=elf.name,preset=preset,requested_callbacks=wanted,
                     input_name=label,mode="fresh",restart=True,events_origin="after warm-up")
     def run(commands):
-        notify("capture","Starting a separate Renode instance and recording firmware execution.")
+        if context is None or not context:
+            notify("capture","Starting a separate Renode instance and recording firmware execution.")
         (d/"capture.resc").write_text("\n".join(["emulation SetAdvanceImmediately true",*commands,
             'echo "FINISHED"',"quit",""]),encoding="utf-8")
         with monitor_temp(work) as temp:
@@ -230,8 +232,8 @@ def capture(req,elf,work,trace,notify,identity,exe,partial):
     opts["instructions"]=opts.pop("ticks")
     board=req.get("board","seed3")
     require(board in ("seed3","seed2-dfm"),"Unsupported board.")
-    data=observe(elf,d,board=board,mode="full",callback=callback,**opts,desktop=dict(
-        workspace=work,metadata=metadata,initial=initial,commands=commands,pcm=pcm,run=run,probe=it_sites))
+    desktop=dict(workspace=work,metadata=metadata,initial=initial,commands=commands,pcm=pcm,run=run,probe=it_sites)
+    data=observe(elf,d,board=board,mode="full",callback=callback,**opts,desktop=desktop)
     require(data["firmware"]["sha256"]==identity, "Firmware changed while preparing capture.")
     if data["reason"]=="storage" or data["drops"]:
         failure=StorageLimit(data)
@@ -260,6 +262,8 @@ def capture(req,elf,work,trace,notify,identity,exe,partial):
     notify("decode","Checking ARM encodings and reconstructing conditional execution.")
     packed=pack(d,trace)
     require(packed["complete"], "Incomplete trace. Reduce the duration or increase the storage budget.")
+    if context is not None:
+        context.update(opts=opts,desktop=dict(desktop,legacy=data,controls30=controls))
     return data
 
 def worker(path):
@@ -291,6 +295,7 @@ def worker(path):
         require(exe.is_file(),"SeedTiming is unavailable. Check the timing installation.")
         original=req.get("trace")
         needed=bounded_file(original,".dtrace",128*MiB).stat().st_size if original else select_limits(req)[1]["budget"]*MiB*3
+        if req.get("m30") is True:needed=max(needed,512*MiB)
         require(shutil.disk_usage(job).free>=needed+48*MiB,"Insufficient space for analysis.")
         with tempfile.TemporaryDirectory(dir=ROOT if PACKAGED else job, ignore_cleanup_errors=True) as tmp:
             work=ROOT if PACKAGED else Path(tmp)
@@ -304,11 +309,12 @@ def worker(path):
             expected=req.get("expected") or req.get("sha256")
             require(not expected or identity is None or expected==identity,"Loaded firmware has changed.")
             staged=Path(tmp)/"trace.dtrace"
+            context={} if req.get("m30") is True and not original else None
             if original:
                 shutil.copyfile(original,staged)
             else:
                 require(elf is not None,"Load an ARM firmware ELF before capturing.")
-                capture(req,elf,work,staged,notify,identity,exe,job/"partial.dtrace")
+                capture(req,elf,work,staged,notify,identity,exe,job/"partial.dtrace",context)
             flags=["--elf",elf] if elf else []
             profile=req.get("profile")
             if profile:
@@ -350,6 +356,14 @@ def worker(path):
                 notify("sensitivity","Comparing model assumptions on the same trace.")
                 r["sensitivity"]=child([exe,"sensitivity",staged,*flags],work)
                 require(r["sensitivity"]["firmware"]==r["firmware"],"Sensitivity identity mismatch.")
+            if context is not None:
+                from calibrated30 import process, unsupported
+                try:
+                    calexe=exe.with_name("SeedTiming-M30"+exe.suffix)
+                    r["m30"]=process(elf,work,req,context["opts"],context["desktop"],notify,calexe,r)
+                    require(digest_file(elf)==identity,"The firmware changed during profiling.")
+                except (ValueError,KeyError,OSError,TypeError,ArithmeticError,RuntimeError,AssertionError,subprocess.SubprocessError) as err:
+                    r["m30"]=unsupported(str(err) or "Incomplete observation. Retry a shorter window.")
             notify("save","Saving the analysis and trace.")
             with staged.open("rb") as a, trace.open("xb") as b:
                 shutil.copyfileobj(a,b)

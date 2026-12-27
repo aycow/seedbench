@@ -20,12 +20,14 @@ from hardware.board import Board, validate
 from hardware.session import Session
 from hardware.startup import Attempt
 from live.controller import Controller
+from live.engine import FileClock
 from profile_firmware import profile
 
 # Keep optional developer dependencies local. The normal venv takes precedence.
 if not hasattr(sys,"daisy_runtime"):
     sys.path.append(str(ROOT/".deps/live-python"))
-EXAMPLES = ("controls", "passthrough", "biquad", "delay", "reverb", "half", "dsp", "ambience")
+MINIMAL_ONLY = ("filter", "echo", "diagnostic")
+EXAMPLES = MINIMAL_ONLY + ("controls", "passthrough", "biquad", "delay", "reverb", "half", "dsp", "ambience")
 RATE = 48000
 
 
@@ -100,7 +102,19 @@ def stimulus():
 
 def firmware(ref):
     if ref.startswith("example:") and ref[8:] in EXAMPLES:
-        return artifact(ref[8:])
+        name = ref[8:]
+        if hasattr(sys, "daisy_runtime"):
+            folder = sys.daisy_runtime.parent / "resources/examples"
+            if not (folder / (name + ".elf")).is_file():
+                raise ValueError("This example is unavailable in this installation. Open your own authorized ELF.")
+        elif name in MINIMAL_ONLY:
+            elf = ROOT / "out/m25/demos/runtime" / (name + ".elf")
+            if not elf.is_file() or not elf.with_suffix(".json").is_file():
+                raise ValueError("Build the original examples with python examples/minimal/build.py")
+            if digest(elf) != json.loads(elf.with_suffix(".json").read_bytes())["sha256"]:
+                raise ValueError("Example differs from its build manifest. Rebuild the original examples.")
+            return elf
+        return artifact(name)
     return read_file(ref, ".elf", 32 << 20)
 
 
@@ -157,7 +171,7 @@ class Desktop:
         self.workspace = Path(self.temp.name)
         self.app = Controller(ROOT, RENODE, self.workspace)
         self.source = self.output = b""
-        self.last_scope = None
+        self.last_scope = self.preview = None
         self.scope_deadline = 0
         self.stop_feed = threading.Event()
         self.thread = None
@@ -169,16 +183,27 @@ class Desktop:
         self.samples = deque(maxlen=12)
         self.image = None
         self.recording = False
+        # Raw processed take, one explicitly requested live session only.
+        self.capture = None
         self.take = []
         self.render_stats = None
 
     def close(self):
+        if self.app.engine:
+            self.app.engine.muted = True
         self.stop_feed.set()
         if self.thread:
             self.thread.join(2)
             self.thread = None
         engine = self.app.engine
         self.app.stop()
+        if self.capture is not None:
+            self.output = bytes(self.capture)
+            self.app.last["take_frames"] = len(self.output)//4
+            self.capture = None
+        if self.preview is not None:
+            self.app.last.update(self.preview.telemetry())
+            self.preview = None
         if engine and self.recording:
             self.take = list(engine.board.events)
         self.paused = False
@@ -191,6 +216,12 @@ class Desktop:
         return elf
 
     def tap(self, adc, dac):
+        # Worker thread only. Do not retain input or record a muted session.
+        clip = self.capture
+        if clip is not None and self.app.engine is not None and not self.app.engine.muted:
+            remaining = RATE*120*4 - len(clip)
+            if remaining > 0:
+                clip.extend(dac[:remaining])
         now = time.monotonic()
         if now > self.scope_deadline:
             return
@@ -198,77 +229,10 @@ class Desktop:
             self.last_scope = (now, bytes(adc[-4096:]), bytes(dac[-4096:]))
 
     def feed(self):
-        engine = self.app.engine
-        size = engine.frames*4
-        buf = bytearray(size)
-        clip = self.source
-        interval = engine.frames/RATE
-        due = time.perf_counter()
-        # File transport has no deadline before the first output. Queue the
-        # actual opening frames once, then arm the paced duplex consumer.
-        queued = 0
-        armed = False
-        self.prefill_s = None
-        began = due
-        self.startup_wait_s = 0.
-        self.startup_waits = 0
         try:
-            while not self.stop_feed.is_set() and not engine.error:
-                if self.paused:
-                    self.stop_feed.wait(.015)
-                    due = time.perf_counter()
-                    continue
-                if getattr(engine, "peripheral_only", False):
-                    engine.tick.set()
-                    self.stop_feed.wait(interval)
-                    due = time.perf_counter()
-                    continue
-                start = self.cursor*4
-                data = clip[start:start+size]
-                if len(data) < size:
-                    data += (clip*(1+size//len(clip)))[:size-len(data)]
-                if not armed:
-                    if queued < engine.prebuffer:
-                        if not engine.input.put(data):
-                            raise RuntimeError("Prefill exceeds input capacity")
-                        queued += engine.frames
-                        self.cursor = (start+size) % len(clip)//4
-                        continue
-                    if engine.output.used < engine.prebuffer:
-                        self.stop_feed.wait(.005)
-                        continue
-                    due = time.perf_counter()
-                    self.prefill_s = due-began
-                    armed = True
-                # A file has no external capture deadline. Apply backpressure
-                # before advancing its cursor. Never burst to catch up after a stall.
-                if engine.input.free < engine.frames:
-                    self.backpressure_waits += 1
-                    self.stop_feed.wait(min(interval, .005))
-                    due = time.perf_counter()
-                    continue
-                # The file source permits pacing changes. During warm-up, give the
-                # producer at most two block periods to finish an in-flight block.
-                # A persistent shortfall still reaches the original callback and counters.
-                if engine.output.used < engine.frames and time.perf_counter()-began < 10:
-                    start_wait = time.perf_counter()
-                    while (engine.output.used < engine.frames and not engine.error
-                           and time.perf_counter()-start_wait < 2*interval):
-                        if self.stop_feed.wait(min(.001, interval)):
-                            return
-                    elapsed = time.perf_counter()-start_wait
-                    self.startup_wait_s += elapsed
-                    self.startup_waits += 1
-                    due += elapsed
-                engine.callback(data, buf)
-                self.cursor = (start+size) % len(clip)//4
-                due += interval
-                now = time.perf_counter()
-                if now > due:
-                    self.pacing_slip_s += now - due
-                    due = now
-                self.stop_feed.wait(max(0, due-now))
+            self.preview.run(self.stop_feed, lambda: self.paused)
         except Exception as exc:
+            self.app.engine.muted = True
             self.error = str(exc)
 
     def audio_packet(self, lane):
@@ -286,11 +250,16 @@ class Desktop:
 
     def status(self, compact=False):
         data = self.app.telemetry()
+        if self.capture is not None:
+            data["take_frames"] = len(self.capture)//4
         data["file_backpressure_waits"] = getattr(self, "backpressure_waits", 0)
-        data["file_pacing_slip_s"] = getattr(self, "pacing_slip_s", 0)
+        data.setdefault("file_pacing_slip_s", getattr(self, "pacing_slip_s", 0))
         data["startup_wait_s"] = getattr(self, "startup_wait_s", 0.)
         data["startup_waits"] = getattr(self, "startup_waits", 0)
-        data["file_prefill_s"] = getattr(self,"prefill_s",None)
+        data.setdefault("file_prefill_s", getattr(self,"prefill_s",None))
+        if self.preview is not None:
+            data.update(self.preview.telemetry())
+            self.cursor = self.preview.cursor
         if self.error:
             data.update(state="fault", fault=self.error)
         if self.app.engine:
@@ -309,7 +278,13 @@ class Desktop:
                 # Do not send observer internals or timing history to the WebView.
                 data = {k: data[k] for k in ("state", "fault", "speed", "paused", "muted",
                         "input_frames", "output_frames", "input_overruns", "output_underruns",
-                        "latency", "health", "controls", "command_error") if k in data}
+                        "latency", "health", "controls", "command_error", "direct_audio", "primed", "peripheral_only",
+                        "preview_missed_frames", "preview_late_callbacks", "preview_recoveries",
+                        "preview_resyncs", "preview_refilling", "preview_rate_x", "preview_peak_late_ms", "preview_lead_ms",
+                        "preview_headroom_ms", "preview_prefill_s", "progress_age_ms",
+                        "cursor", "ended", "monitor", "take_frames", "preview_presented_frames", "preview_policy",
+                        "preview_recovery_frames", "preview_opening_ms", "preview_minimum_ms",
+                        "preview_adjustments", "preview_control_id", "preview_control_ms") if k in data}
             elif scope:
                 data.update(scope=[encode(scope[1]),encode(scope[2])])
         return data
@@ -373,20 +348,48 @@ class Desktop:
                             out.write(src.read_bytes())
             write_file(path, ".daisy", (json.dumps(p,indent=2)+"\n").encode())
             return True
+        if op == "devices32":
+            from live.monitor32 import devices
+            return devices()
         if op == "devices":
             from live.devices import devices
             return devices()
         if op == "status":
             return self.status(req.get("compact", False))
         if op == "control":
-            for event in req["events"][:64]:
+            mark("control-received")
+            batch = req["events"]
+            if not isinstance(batch, list) or len(batch) > 64:
+                raise ValueError("Send at most 64 controls at once")
+            if not self.app.engine:
+                raise ValueError("No running machine")
+            commands = self.app.engine.commands
+            # Desktop is the sole producer. Reject the whole batch if full,
+            # rather than enqueueing an unknown prefix of encoder/switch edges.
+            if commands.qsize() + len(batch) > commands.maxsize:
+                raise ValueError("Control queue full. Batch refused, retry when ready.")
+            for event in batch:
+                if (not isinstance(event, dict) or not isinstance(event.get("id"), str)
+                        or len(event["id"]) > 53 or type(event.get("value")) not in (int, float, bool)
+                        or type(event["value"]) is int and abs(event["value"]) > 128
+                        or not math.isfinite(event["value"])):
+                    raise ValueError("Invalid hardware control")
+            for event in batch:
                 self.app.set(event["id"], event["value"])
             return True
         if op == "pause":
-            if not self.thread:
+            if self.preview is None:
                 raise ValueError("Only buffered sessions can pause")
+            if self.app.stream is not None:
+                self.app.monitor(paused=not self.paused)
             self.paused = not self.paused
             return self.status()
+        if op == "monitor":
+            options = {k: req[k] for k in ("gain", "volume", "dry") if k in req}
+            if not options:
+                raise ValueError("Choose gain, monitor level or dry blend")
+            self.app.monitor(**options)
+            return self.status(compact=True)
         if op == "mute":
             self.app.mute(req["muted"])
             return self.status()
@@ -438,9 +441,9 @@ class Desktop:
                         if hasattr(sys, "daisy_runtime") else stimulus())
                 mark("audio-fixture")
             else:
-                data = wav.read_pcm(read_file(name,".wav",4<<20), max_frames=RATE*10)
-            if len(data) > RATE*4*10:
-                raise ValueError("Select at most ten seconds of 48 kHz stereo PCM16")
+                data = wav.read_pcm(read_file(name,".wav",32<<20), max_frames=RATE*120)
+            if len(data) > RATE*4*120:
+                raise ValueError("Select at most two minutes of 48 kHz stereo PCM16")
             self.source, self.output, self.cursor = data, b"", 0
             return len(data) if req.get("binary") else encode(data)
         if op in ("profile", "start", "render"):
@@ -458,26 +461,50 @@ class Desktop:
             return self.render(req)
         if op != "start":
             raise ValueError("Unsupported operation")
-        if req.get("devices") is None and not self.source:
+        if req.get("devices") is not None:
+            raise ValueError("Confirm the selected endpoints through the desktop monitor controls")
+        monitor = req.get("monitor")
+        if monitor is not None and (not isinstance(monitor, dict) or monitor.get("consent") is not True):
+            raise ValueError("Confirm audio endpoints before starting the monitor")
+        duplex = monitor is not None and monitor.get("input_id") is not None
+        capture = req.get("take_consent", False)
+        if type(capture) is not bool or (capture and not duplex):
+            raise ValueError("A processed take needs separate live session consent")
+        if not duplex and not self.source:
             raise ValueError("Reload the project or import a WAV before streaming")
+        if duplex and req.get("record"):
+            raise ValueError("Disable automation recording before using an external input")
+        policy = "manual" if duplex else req.get("policy", "manual")
+        frames = req["frames"]
+        lead, capacity = FileClock.plan(frames, req["blocks"], policy)
+        if duplex:
+            # Hold a bounded burst even for 32-frame ARM transfers. This is capacity, not lead.
+            capacity = max(capacity, ((RATE // 4 + frames - 1)//frames)*frames)
         self.app.load(self.check(req),req["panel"])
         self.samples.clear()
         self.cursor, self.latency, self.speed, self.error = 0, None, None, None
         self.recording = bool(req.get("record"))
         try:
-            frames = req["frames"]
-            self.app.start(frames=frames, prebuffer=frames*req["blocks"],
-                           adaptive=True, recording=self.recording, buffered=req.get("devices") is None)
+            self.app.start(frames=frames, prebuffer=lead, capacity=capacity,
+                           adaptive=duplex, recording=self.recording, buffered=True,
+                           native_live=duplex and monitor.get("api","reference") != "reference")
             mark("firmware-execution-confirmed")
             self.scope_deadline = 0 if req.get("binary") else math.inf
-            if not req.get("binary"):
+            if capture:
+                self.capture = bytearray()
+                self.output = b""
+            if capture or not req.get("binary"):
                 self.app.engine.tap = self.tap
-            if req.get("devices") is not None:
-                self.latency = self.app.open_devices(*req["devices"])
-            else:
+            if not duplex:
                 self.backpressure_waits = 0
                 self.pacing_slip_s = 0.
                 self.prefill_s = None
+                self.preview = FileClock(self.app.engine, self.source, policy=policy,
+                                         loop=req.get("loop", True), offset=req.get("offset", 0),
+                                         tail=req.get("tail", 96))
+            if monitor is not None:
+                self.latency = self.app.open_monitor(monitor, self.preview)
+            else:
                 self.stop_feed.clear()
                 self.thread = threading.Thread(target=self.feed, name="File clock", daemon=True)
                 self.thread.start()

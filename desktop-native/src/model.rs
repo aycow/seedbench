@@ -230,7 +230,7 @@ impl Project {
             && self.parts.len() <= 64
             && self.tail <= 48000
             && (1..=16).contains(&self.blocks)
-            && (64..=4096).contains(&self.frames)
+            && (32..=4096).contains(&self.frames)
             && self.frames.is_power_of_two()
             && self.parts.iter().enumerate().all(|(i, p)| {
                 p.x.is_finite()

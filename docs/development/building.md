@@ -1,5 +1,7 @@
 # Build SeedBench on Windows
 
+The desktop build uses Windows PowerShell and Visual Studio C++ x64 tools with the Windows SDK to compile the WASAPI helper locally. It also builds both Rust timing analyzers. No prebuilt helper or installer is included.
+
 Open a fresh source checkout or extract the source ZIP into an empty directory. Run these commands in the repository root from a normal PowerShell session. Use a **short, local, writable ASCII path**. Spaces are supported. Keep the root short, for example 40 characters or fewer. If Arm GCC reports a missing C++ header such as `bits/os_defines.h` despite a verified archive, try a shorter path. The build uses short directory names for the compiler when available. When a Windows checkout contains Unicode characters, SeedBench uses a private subdirectory of the system-provided user temp directory for Renode if that path is ASCII. If neither path is ASCII, Renode's translation library may fail to load even when the desktop compiles. Use an ASCII checkout on a writable drive if necessary. Keep your Windows profile and security settings unchanged.
 
 For your own ELF, follow **Build the application**. For Gain & Bypass, [prepare the example SDK](#build-the-examples) first and use the `--examples` bootstrap. Both routes build the same native desktop and SeedTiming analyzer. Neither needs Tauri, Node.js, Blender, a physical board or an audio device.

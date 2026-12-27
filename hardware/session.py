@@ -1,6 +1,7 @@
 """Single-owner Renode transport. All I/O runs on the emulator worker."""
 from pathlib import Path
 import os
+import hashlib
 import secrets
 import tempfile
 import shutil
@@ -13,6 +14,18 @@ import time
 
 from scripts.check_elf import handoff
 from hardware.startup import Attempt, StartupError, StartupWatch, peak_resident_mib
+
+
+# Larger master dispatch intervals can change ADC cadence. Only these
+# fixed, ADC-free Seed3 executables passed exact waveform and health checks.
+# Preserve the pinned reference clock for arbitrary user-supplied firmware.
+_LIVE_GRANTS = frozenset({
+    "2b5e8fd87031a03ffcc0c3d0cf773a2faa87e18a6e0b25d75ce76dae961e2a51",  # Stereo
+    "c2f8ac702f140130030b7fcff16bfc506a0a160aee50f321daf1bb59e52bb455",  # workload panel
+    "7cb659f92b12b998329c3039028a5dab2e190a2e5b3980179edf3aefa68729f2",  # 4
+    "8d261c9b39771743372729f87e381b7ad95e18aec6a6eda39855c6d157641ccd",  # 48
+    "da26fbf0412f4b9f6cdbe6a494a5e116fc5c39a90e3acb864ad54048cf9e5dfe",  # 128
+})
 
 
 def private_config(directory):
@@ -61,7 +74,14 @@ def temporary_env(directory):
 
 
 class Session:
-    def __init__(self, root, renode, elf, *, profile=False, workspace=None, board="seed2-dfm", serial_probe=False):
+    def __init__(self, root, renode, elf, *, profile=False, workspace=None, board="seed2-dfm", serial_probe=False, stream_jit=False, live_gc=False):
+        if type(stream_jit) is not bool or (stream_jit and (profile or serial_probe)):
+            raise ValueError("Early JIT applies only to unobserved streams")
+        if type(live_gc) is not bool or (live_gc and not stream_jit):
+            raise ValueError("Collector placement requires an unobserved stream")
+        self.free_collector = live_gc and os.environ.get("SEEDBENCH_M33_FREE_GC") == "1"
+        self.stream_jit = stream_jit
+        self.persistent_clock = False
         self.serial_probe = serial_probe
         self.reset = {"seed3": "seed3", "seed2-dfm": "reset"}[board]
         self.root = Path(root)
@@ -133,6 +153,8 @@ class Session:
             shutil.copyfile(self.elf, image)
         if self.elf.read_bytes() != image.read_bytes():
             raise ValueError("Session ELF copy differs")
+        if self.stream_jit:
+            self.stream_image = hashlib.sha256(image.read_bytes()).hexdigest()
         token = secrets.token_hex(16)
         commands = ['echo "DR_MODELS_BEGIN"', "emulation SetAdvanceImmediately true", "$elf=@out/session.elf",
                     f"include @platforms/{self.reset}.resc", *handoff(image.read_bytes()),
@@ -169,8 +191,16 @@ class Session:
             self.launched_at = time.monotonic()
             self.temp = monitor_temp(self.out)
             self.attempt.step("process-creation", connection="listening")
+            child_env = temporary_env(self.temp.name)
+            if self.stream_jit:
+                # Avoid a cold tier switch during presentation. Scoped to this child.
+                child_env = dict(os.environ if child_env is None else child_env, DOTNET_TieredCompilation="0")
+                # Only the live Renode child receives the fixed value. The
+                # packaged launcher still rejects inherited runtime settings.
+                if self.free_collector:
+                    child_env["DOTNET_GCNoAffinitize"] = "1"
             self.proc = subprocess.Popen([self.renode, *private_config(self.temp.name), "--disable-xwt", "--plain", "--console",
-                                          "-e", f"include @{directory}/session.resc"], cwd=self.root, env=temporary_env(self.temp.name),
+                                          "-e", f"include @{directory}/session.resc"], cwd=self.root, env=child_env,
                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             self.popen_s = time.monotonic()-self.launched_at
             self.attempt.step("renode-initialization", child="running", pid=self.proc.pid)
@@ -194,11 +224,23 @@ class Session:
             if now >= sample_at:
                 peak = peak_resident_mib(self.proc)
                 sample_at = now+1
+            prior_credit = watch.recovered_gap
             remaining = watch.observe(now, self.attempt.stage, peak, self.first_output_s is not None)
+            if watch.recovered_gap and not prior_credit:
+                self.attempt.record.update(
+                    pollingRecoveryCount=1, discountedPollGapMs=round(1000*watch.recovered_gap, 2),
+                    recoveryStage=self.attempt.stage)
+                if hasattr(sys, "daisy_mark"):
+                    sys.daisy_mark("startup-polling-recovery")
+                self.attempt.save("resumed after polling gap")
             self.attempt.record.update(peakStartupMiB=watch.peak,
+                longestPollGapMs=round(1000*watch.longest_gap, 2),
                 lastProgressMs=round(1000*(watch.last-self.launched_at), 2),
-                inactivityLimitSeconds=timeout, absoluteLimitSeconds=2.5*timeout)
+                inactivityLimitSeconds=timeout, activeLimitSeconds=2.5*timeout,
+                absoluteLimitSeconds=round(2.5*timeout+watch.recovered_gap, 3))
             if remaining <= 0:
+                if timeout > 0 and watch.longest_gap >= timeout and not watch.recovered_gap:
+                    raise StartupError("startup polling stalled for an entire timeout interval")
                 raise StartupError("connection deadline expired")
             listener.settimeout(min(remaining, 0.2))
             try:
@@ -285,6 +327,31 @@ class Session:
             raise RuntimeError("Serial probe disabled")
         n, spi, m, uart = struct.unpack("<I4096sI4096s", self._request(12, length=8200))
         return dict(spi1=spi[:n].hex(), usart1=uart[:m].hex())
+
+    def audio_direct(self, enabled):
+        """Opt into endpoint dispatch only on unobserved, stock Seed sessions."""
+        if type(enabled) is not bool or self.profile or self.serial_probe:
+            raise ValueError("Direct DMA requires an uninstrumented Seed session")
+        self._request(14, int(enabled), length=8)
+
+    def stream_clock(self, enabled):
+        """Hold the dispatchers across bounded grants on a pinned, single-board stream."""
+        if type(enabled) is not bool or self.profile or self.serial_probe:
+            raise ValueError("Persistent clock requires an uninstrumented Seed session")
+        self._request(15, int(enabled))
+        self.persistent_clock = enabled
+
+    def fast_stream(self, enabled):
+        """Opt in to transfer-sized master grants only on single-owner live streams."""
+        if (type(enabled) is not bool or self.profile or self.serial_probe
+                or not self.persistent_clock or not self.stream_jit):
+            raise ValueError("Fast grants require a persistent, uninstrumented streaming session")
+        eligible = self.reset == "seed3" and self.stream_image in _LIVE_GRANTS
+        if enabled and eligible:
+            state = self.stats()
+            eligible = state["slot_hz"] == 96029 and state["slots"] > 0 and state["slots"] % 2 == 0
+        self._request(33, int(enabled and eligible))
+        return enabled and eligible
 
     def request_timer(self):
         if self._request(11, length=4) != struct.pack("<I", 1):

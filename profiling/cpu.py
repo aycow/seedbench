@@ -1,12 +1,7 @@
 """Join Renode translated blocks and observed call edges to ELF function ranges."""
 from bisect import bisect_right
 from collections import Counter
-import re
-import subprocess
-import sys
-
-_TOOL = (sys.daisy_runtime / "binutils/arm-none-eabi-objdump.exe"
-         if hasattr(sys, "daisy_runtime") else "arm-none-eabi-objdump")
+from profiling import thumb
 
 
 def functions(memory):
@@ -21,7 +16,7 @@ def functions(memory):
 
 
 def callback_layout(symbol):
-    # C++ signatures from c++filt. This is an attribution hint, never an
+    # C++ signatures from ELF names. This is an attribution hint, never an
     # execution condition. Preserve ambiguity instead of guessing a target.
     display = symbol.get("display", "")
     if display.endswith(("(float const*, float*, unsigned int)", "(float*, float*, unsigned int)")):
@@ -44,25 +39,6 @@ def callback_address(symbols, name):
     if not matches and name != "Process":
         raise ValueError(f"Callback {name} missing from symbol table")
     return matches[0] if matches else 0
-
-
-def disassembly(elf):
-    if hasattr(sys,"daisy_runtime"):
-        # GNU Arm 10 accepts only ANSI filenames on Windows. Pass an ASCII
-        # basename in a private working directory, never the original path.
-        import tempfile,shutil
-        from pathlib import Path
-        with tempfile.TemporaryDirectory(dir=sys.daisy_root) as folder:
-            shutil.copyfile(elf,Path(folder)/"input.elf")
-            text=subprocess.check_output([_TOOL,"-d","input.elf"],cwd=folder,text=True,errors="replace")
-    else:
-        text = subprocess.check_output([_TOOL, "-d", elf], text=True, errors="replace")
-    instructions = []
-    for line in text.splitlines():
-        fields = line.split("\t")
-        if len(fields) >= 3 and re.fullmatch(r"\s*[0-9a-f]+:", fields[0]):
-            instructions.append((int(fields[0][:-1], 16), fields[2].strip()))
-    return instructions
 
 
 def analyze(elf, symbols, rows, callback):
@@ -92,16 +68,12 @@ def analyze(elf, symbols, rows, callback):
             visits[key] += hits
     if sum(costs.values()) != total:
         raise ValueError("Incomplete block histogram")
-    code = disassembly(elf)
-    indices = {addr: i for i, (addr, _) in enumerate(code)}
+    segments = thumb.executable_segments(elf.read_bytes())
     calls, edges = Counter(), []
     for pc, length, callee, hits in rows["edge"]:
-        if pc not in indices or not length:
+        site = thumb.call_site(segments, pc, length)
+        if site is None:
             continue
-        end = indices[pc] + length - 1
-        if end >= len(code) or code[end][1] not in ("bl", "blx", "bl.w"):
-            continue
-        site = code[end][0]
         edges.append(dict(site=site, caller=label(find(site)), callee=label(callee),
                           target=callee, calls=hits))
         calls[callee] += hits

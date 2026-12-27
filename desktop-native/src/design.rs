@@ -137,6 +137,7 @@ pub fn action(ui: &mut Ui, t: &str, primary: bool) -> Response {
         .fill(if primary { TEAL } else { SOFT })
         .stroke(Stroke::NONE),
     )
+    .on_hover_cursor(CursorIcon::PointingHand)
 }
 pub fn pill(ui: &mut Ui, t: &str, active: bool) -> Response {
     ui.add(
@@ -148,6 +149,7 @@ pub fn pill(ui: &mut Ui, t: &str, active: bool) -> Response {
             })
             .stroke(Stroke::NONE),
     )
+    .on_hover_cursor(CursorIcon::PointingHand)
 }
 pub fn glyph(p: &Painter, o: Pos2, k: usize, c: Color32) {
     let l = |x, y, u, v| line(p, o + vec2(x, y), o + vec2(u, v), 1.6, c);
@@ -384,7 +386,8 @@ pub fn tool(ui: &mut Ui, k: usize, t: &str, tip: &str, selected: bool, nav: bool
     glyph(p, r.left_center() + vec2(16., 0.), k, c);
     label(p, r.left_center() + vec2(32., 0.), LEFT, t, 14., c);
     resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, tip));
-    resp.on_hover_text(tip)
+    resp.on_hover_cursor(CursorIcon::PointingHand)
+        .on_hover_text(tip)
 }
 pub fn bar(p: &Painter, r: Rect, v: f32, c: Color32) {
     fill(p, r, 3, EDGE);
@@ -415,11 +418,41 @@ pub fn num(v: &Value) -> f32 {
 pub fn items(v: &Value) -> &[Value] {
     v.as_array().map(Vec::as_slice).unwrap_or(&[])
 }
+// Use the actual glyph metrics, including fallback fonts and wide characters.
+pub fn fitted(p: &Painter, text: &str, font: FontId, width: f32) -> String {
+    let measure = |s: &str| p.layout_no_wrap(s.into(), font.clone(), FG).size().x;
+    if text.is_empty() || measure(text) <= width {
+        return text.to_owned();
+    }
+    if measure("…") > width {
+        return String::new();
+    }
+    let ends: Vec<_> = text.char_indices().map(|(i, _)| i).collect();
+    let n = ends.partition_point(|i| measure(&format!("{}…", &text[..*i])) <= width);
+    format!("{}…", &text[..ends[n.saturating_sub(1)]])
+}
 pub fn row(ui: &mut Ui, k: &str, s: impl ToString, c: Color32) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.), Sense::hover());
+    let value = s.to_string();
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 22.), Sense::hover());
     let p = ui.painter();
-    label(p, r.left_center(), LEFT, k, 13., DIM);
-    mono(p, r.right_center(), RIGHT, s, 12.5, c);
+    let key_font = FontId::proportional(13.);
+    let value_font = FontId::monospace(13.);
+    let space = (r.width() - 12.).max(0.);
+    let vw = p
+        .layout_no_wrap(value.clone(), value_font.clone(), c)
+        .size()
+        .x;
+    let key = fitted(p, k, key_font.clone(), (space - vw).max(space * 0.42));
+    let kw = p
+        .layout_no_wrap(key.clone(), key_font.clone(), DIM)
+        .size()
+        .x;
+    let shown = fitted(p, &value, value_font.clone(), space - kw);
+    if key != k || shown != value {
+        response.on_hover_text(format!("{k}\n{value}"));
+    }
+    p.text(r.left_center(), LEFT, key, key_font, DIM);
+    p.text(r.right_center(), RIGHT, shown, value_font, c);
 }
 pub fn bytes(n: f32) -> String {
     if n >= 1048576. {

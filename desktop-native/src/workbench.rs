@@ -818,7 +818,24 @@ impl Studio {
             ctx.pointer_hover_pos().unwrap_or(r.center())
         };
         let space = ctx.input(|s| s.key_down(Key::Space)) && !ctx.wants_keyboard_input();
-        let pan = space || self.bench.pan_mode;
+        let explicit_pan = space || self.bench.pan_mode;
+        let pointer = ctx.pointer_interact_pos();
+        let (pressed, held, moved) = ctx.input(|i| {
+            (
+                i.pointer.primary_pressed(),
+                i.pointer.primary_down(),
+                i.pointer.is_decidedly_dragging(),
+            )
+        });
+        if pressed || !held || pointer.is_none() || !self.dialog.is_empty() || self.monitor.setup {
+            self.bench.canvas_press = None;
+        }
+        if ctx.input(|i| i.key_pressed(Key::Escape) || !i.focused) {
+            self.bench.canvas_press = None;
+        }
+        // Capture the gesture at press time. Crossing a component must not turn it.
+        let dragging_canvas = self.bench.canvas_press.is_some() && moved;
+        let pan = explicit_pan || dragging_canvas;
         if (m.y < r.top() + 60.
             && (m.x < r.left() + 344. || r.width() > 730. && m.x > r.right() - 372.)
             || r.width() <= 730. && m.y > r.bottom() - 56.)
@@ -886,7 +903,12 @@ impl Studio {
                 self.act("Copy", r.center())
             }
         }
-        if down && r.contains(m) {
+        if let (Some((start, origin)), Some(pos)) = (self.bench.canvas_press, pointer) {
+            if dragging_canvas {
+                self.bench.pan = origin + (pos - start);
+                ctx.set_cursor_icon(CursorIcon::Grabbing);
+            }
+        } else if down && r.contains(m) && self.dialog.is_empty() && self.bench.menu.is_none() {
             self.bench.pan += delta;
         }
         let mut extent = vec2(980., 568.);
@@ -917,6 +939,7 @@ impl Studio {
         if r.contains(m)
             && !open
             && self.dialog.is_empty()
+            && !held
             && scroll != 0.
             && (part.is_none() || self.bench.edit)
         {
@@ -1158,7 +1181,7 @@ impl Studio {
                 let q = cam.at(a);
                 dot(&p, q, 6., TEAL);
                 dot(&p, q, 3.5, BG);
-                if !self.live && q.distance(m) < 9. && ctx.input(|s| s.pointer.primary_pressed()) {
+                if !self.live && !pan && q.distance(m) < 9. && pressed {
                     self.bench.moving_point = Some(idx);
                 }
             }
@@ -1246,14 +1269,12 @@ impl Studio {
                 c.side(),
             );
             let size = (13.2 * z).clamp(11., 20.);
-            label(
-                &p,
-                o + vec2(0., 73. * z.max(0.48)),
-                MID,
-                &c.label,
-                size,
-                if hot || sel { TEAL } else { FG },
-            );
+            if z > 0.36 || hot || sel {
+                let color = if hot || sel { TEAL } else { FG };
+                let font = FontId::proportional(size.round());
+                let title = fitted(&p, &c.label, font.clone(), (152. * z).max(64.));
+                p.text(o + vec2(0., 73. * z.max(0.48)), MID, title, font, color);
+            }
             if z > 0.53 {
                 mono(
                     &p,
@@ -1333,6 +1354,35 @@ impl Studio {
             }
             self.bench.moving = false;
         }
+        let board_size = if seed {
+            vec2(510., 180.)
+        } else {
+            vec2(550., 280.)
+        };
+        let background = r.contains(m)
+            && !self.monitor.setup
+            && !open
+            && self.dialog.is_empty()
+            && self.bench.drag.is_none()
+            && self.bench.moving_point.is_none()
+            && self.bench.pending.is_none()
+            && self.bench.anchor.is_none()
+            && !self.bench.wire_mode
+            && part.is_none()
+            && terminal.is_none()
+            && hovered.is_none()
+            && over_wire.is_none()
+            && !Rect::from_center_size(cam.center, board_size * z).contains(m)
+            && self.project.parts.iter().all(|c| {
+                !Rect::from_center_size(cam.at(c.position()), vec2(107., 107.) * z).contains(m)
+            });
+        if background && !explicit_pan && !down && !right && !esc && !shift {
+            if pressed {
+                self.bench.canvas_press = Some((m, self.bench.pan));
+            } else if !held {
+                ctx.set_cursor_icon(CursorIcon::Grab);
+            }
+        }
         if let Some(j) = self.bench.drag {
             device(&p, &self.tex, TYPES[j], m, z, 0.5, true, 0.);
             if up {
@@ -1391,11 +1441,20 @@ impl Studio {
                     } else {
                         self.bench.anchor = Some(n);
                     }
-                } else if part.is_none() && hovered.is_none() && self.bench.pending.is_none() {
+                } else if self.bench.canvas_press.is_none()
+                    && part.is_none()
+                    && hovered.is_none()
+                    && self.bench.pending.is_none()
+                {
                     self.bench.pin = None;
                     self.bench.wire = over_wire;
                     self.bench.selected = over_wire.map(|w| vec![w.0]).unwrap_or_default();
                 }
+            }
+            if up && background && !pan && !shift && ctx.input(|s| s.pointer.primary_clicked()) {
+                self.bench.pin = None;
+                self.bench.wire = None;
+                self.bench.selected.clear();
             }
             if up && self.bench.edit && !pan && !self.live {
                 if let (Some((i, j)), Some(n)) = (self.bench.pending, hovered) {
@@ -1420,7 +1479,7 @@ impl Studio {
                 ctx.set_cursor_icon(CursorIcon::Crosshair);
             }
         }
-        if let Some(n) = hovered {
+        if let Some(n) = hovered.filter(|_| !pan && !down && !held) {
             let mut t = self.pins[n].title();
             if let Some(w) = self.bench.routes.wires.iter().find(|w| w.pad == n) {
                 let c = &self.project.parts[w.source.0];
@@ -1431,18 +1490,25 @@ impl Studio {
                 };
                 t += &format!("   {}  {}", c.label, level);
             }
-            let w = 14. + t.len() as f32 * 7.4;
-            let a = pos2((m.x + 10.).min(r.right() - w), m.y - 32.);
-            fill(&p, Rect::from_min_size(a, vec2(w, 27.)), 5, EDGE);
-            mono(&p, a + vec2(8., 13.), LEFT, t, 12., FG)
+            let text = p.layout(t, FontId::monospace(12.), FG, (r.width() - 32.).max(1.));
+            let size = text.size() + vec2(20., 12.);
+            let x = (m.x + 12.).min(r.right() - size.x - 6.).max(r.left());
+            let y = if m.y - size.y - 8. < r.top() {
+                m.y + 14.
+            } else {
+                m.y - size.y - 8.
+            };
+            let a = pos2(x, y.min(r.bottom() - size.y).max(r.top()));
+            fill(&p, Rect::from_min_size(a, size), 5, EDGE);
+            p.galley(a + vec2(10., 6.), text, FG)
         }
-        if self.bench.pending.is_some() || self.bench.edit && r.width() > 840. {
+        if self.bench.pending.is_some() || r.width() > 840. && !held && !open && z < 1.2 {
             let hint = if self.bench.pending.is_some() {
                 "Pick a highlighted pin    /    Esc cancels"
             } else if self.bench.edit {
                 "Drag to move    /    Terminal to wire    /    Shift + click to group"
             } else {
-                "Drag controls    /    Right-click for actions    /    Middle drag to pan"
+                "Drag empty space to pan    ·    Right-click for actions    ·    F to fit"
             };
             label(
                 &p,

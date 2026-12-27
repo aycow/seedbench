@@ -2,12 +2,7 @@
 from bisect import bisect_left
 import re
 import struct
-import subprocess
-import sys
-
-_TOOL = (sys.daisy_runtime / "binutils/arm-none-eabi-c++filt.exe"
-         if hasattr(sys, "daisy_runtime") else "arm-none-eabi-c++filt")
-
+from profiling.itanium import display
 from scripts.check_elf import inspect
 
 # Physical Seed2 DFM address space, including otherwise empty banks.
@@ -54,9 +49,8 @@ def table_string(data, start):
     return name
 
 
-def analyze(elf, map_path=None):
-    data = elf.read_bytes()
-    info = inspect(data)
+def section_table(data):
+    """Use after inspect has validated the ELF32 program header."""
     offset, = struct.unpack_from("<I", data, 32)
     stride, count, names = struct.unpack_from("<HHH", data, 46)
     if stride != 40 or names >= count or offset + stride * count > len(data):
@@ -73,6 +67,27 @@ def analyze(elf, map_path=None):
             raise ValueError("Truncated ELF section")
         return data[pos:pos + size]
 
+    return headers, contents, names
+
+
+def symbol_tables(headers, contents):
+    entries = 0
+    for idx, header in enumerate(headers):
+        if header[1] != 2:  # SHT_SYMTAB
+            continue
+        strings = contents(header[6])
+        if header[9] != 16 or header[5] % 16:
+            raise ValueError("Invalid ELF symbol table")
+        entries += header[5] // 16
+        if entries > 131072:
+            raise ValueError("ELF exceeds 131072 symbol entries")
+        yield strings, struct.iter_unpack("<IIIBBH", contents(idx))
+
+
+def analyze(elf, map_path=None):
+    data = elf.read_bytes()
+    info = inspect(data)
+    headers, contents, names = section_table(data)
     strings = contents(names)
     mapping = parse_map(map_path.read_text(errors="replace")) if map_path else None
     sections, symbols, warnings = {}, [], []
@@ -120,17 +135,9 @@ def analyze(elf, map_path=None):
         bank["layout_gaps"] = max(0, span - used)
         bank["footprint"] = used + bank["layout_gaps"]
         bank["utilization_pct"] = 100 * bank["footprint"] / bank["capacity"]
-    entries = name_chars = 0
-    for idx, header in enumerate(headers):
-        if header[1] != 2:  # SHT_SYMTAB
-            continue
-        strings = contents(header[6])
-        if header[9] != 16 or header[5] % 16:
-            raise ValueError("Invalid ELF symbol table")
-        entries += header[5] // 16
-        if entries > 131072:
-            raise ValueError("ELF exceeds 131072 symbol entries")
-        for key, addr, size, flags, _, section in struct.iter_unpack("<IIIBBH", contents(idx)):
+    name_chars = 0
+    for strings, entries in symbol_tables(headers, contents):
+        for key, addr, size, flags, _, section in entries:
             kind = flags & 15
             if section not in sections or kind not in (0, 1, 2) or not key:
                 continue
@@ -146,18 +153,70 @@ def analyze(elf, map_path=None):
             symbols.append(dict(name=name, address=addr, size=size, bank=sec["bank"],
                                 section=sec["name"], kind=("label", "object", "function")[kind]))
     if symbols:
-        result = subprocess.run([_TOOL], text=True, encoding="utf-8", errors="replace",
-                                capture_output=True, timeout=30,
-                                input="".join(s["name"] + "\n" for s in symbols), check=True)
-        for symbol, display in zip(symbols, result.stdout.splitlines()):
-            symbol["display"] = display
+        display_chars = 0
+        for symbol in symbols:
+            symbol["display"] = display(symbol["name"])
+            display_chars += len(symbol["display"])
+            if display_chars > 8 << 20:
+                raise ValueError("ELF display names exceed 8 MiB")
     else:
         warnings.append("No usable symbols. Function attribution unavailable.")
     allocators = sorted({s["name"] for s in symbols if s["name"].lstrip("_").removesuffix("_r")
                          in ("malloc", "calloc", "realloc", "free", "sbrk")})
+    external = banks["SDRAM"]
+    external["external"] = {
+        "placement": bool(external["footprint"]),
+        "init_symbols": sorted({x["name"][:128] for x in symbols if x["kind"] == "function"
+            and "sdram" in x["name"].lower() and "init" in x["name"].lower()})[:8],
+        "timing": "unsupported",
+    }
     return dict(elf=info, linker_map=mapping, banks=banks, sections=list(sections.values()),
                 symbols=symbols, warnings=warnings, heap=dict(entry_points=allocators,
                 live_bytes=None, reason="Allocator ownership and successful returns are not observed."))
+
+
+def external_profile(rows, masks):
+    """Decode optional M32 memory profile observations. Never predict a cache hit."""
+    if not rows.get("sdram"):
+        return {}
+    fields = ("reads", "writes", "read_bytes", "write_bytes", "contiguous",
+              "same_line", "line_splits", "boundary", "omitted", "before_refresh")
+    info = dict(zip(fields, rows["sdram"][0], strict=True))
+    lines = [mask for key,mask in masks.items() if 0xc0000000 <= key < 0xc4000000 and mask]
+    info["distinct_lines"] = len(lines)
+    info["full_lines"] = lines.count(0xffffffff)
+    info["coverage_limited"] = any(row[-1] > 0 for row in rows.get("coverage", ()))
+    regs = {0x140:"SDCR1", 0x144:"SDCR2", 0x148:"SDTR1", 0x14c:"SDTR2",
+            0x150:"SDCMR", 0x154:"SDRTR"}
+    trace, issues = [], []
+    partial = False
+    for instruction, address, width, value in rows.get("fmc", ()):
+        register = regs.get(address - 0x52004000)
+        if width != 4 or not register:
+            partial = True
+            continue
+        trace.append(dict(instruction=instruction, register=register, value=value))
+        if register == "SDRTR":
+            info["count"] = (value >> 1) & 8191
+        if register == "SDCMR" and value & 16 and value & 7 == 4:
+            info["mode"] = (value >> 9) & 8191
+        if register == "SDCR1":
+            info["sdcr"] = value & 8191
+    if partial or info["omitted"]:
+        issues.append("Controller write log incomplete")
+    else:
+        if info.get("count") == 0:
+            issues.append("Refresh count zero at last write")
+        if info.get("count", 0) > 857:
+            issues.append("COUNT too high even at 110 MHz for SB-6BCN")
+        if info.get("mode", 0) & 7:
+            issues.append("Bank 1 mode differs from BL1")
+    if info["before_refresh"]:
+        issues.append("CPU access before an observed refresh count")
+    if info["boundary"]:
+        issues.append("CPU access crosses the mapped boundary")
+    info.update(controller=trace, issues=issues)
+    return info
 
 
 def runtime(report, rows, log, track_memory):
@@ -176,6 +235,8 @@ def runtime(report, rows, log, track_memory):
         return
     masks = dict(rows.get("touch", []))
     keys = sorted(masks)
+    if "SDRAM" in report["banks"]:
+        report["banks"]["SDRAM"].setdefault("external", {}).update(external_profile(rows, masks))
 
     def observed(start, size):
         end = start + size

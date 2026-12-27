@@ -65,7 +65,7 @@ fn run() -> Result<()> {
         cmd,
         "report" | "analyze" | "inspect" | "compare" | "sensitivity" | "optimize" | "validate"
     ) {
-        println!("SeedTiming 0.1.0-alpha.1 | capture ELF -o FILE | analyze FILE [--model count|documented|pipeline|memory] [--profile JSON] [--elf ELF] [--callback INDEX] [--json] | inspect FILE | report FILE --html OUTPUT | compare FILE [FILE] [--alternative JSON] | validate [FILE] | optimize FILE | sensitivity FILE | --csv | --progress");
+        println!("SeedTiming {} | capture ELF -o FILE | analyze FILE [--model count|documented|pipeline|memory] [--profile JSON] [--elf ELF] [--callback INDEX] [--json] | inspect FILE | report FILE --html OUTPUT | compare FILE [FILE] [--alternative JSON] | validate [FILE] | optimize FILE | sensitivity FILE | --csv | --progress", env!("CARGO_PKG_VERSION"));
         return ensure(matches!(cmd, "help" | "--help" | "-h"), "unknown command");
     }
     let path = Path::new(args.get(1).ok_or("trace path required")?);

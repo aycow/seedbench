@@ -29,7 +29,7 @@ if __name__ == "__main__":
     run(python, "-m", "unittest", "discover", "-s", "tests", "-v")
     run(python, "distribution/test_hardening.py")
     if not args.quick:
-        for crate in ("desktop-native", "timing"):
+        for crate in ("desktop-native", "timing", "study31/model"):
             run("cargo", "test", "--locked", "--offline", "--manifest-path", f"{crate}/Cargo.toml")
         if args.without_examples:
             print("Firmware-dependent checks skipped by request.")

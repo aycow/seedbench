@@ -4,6 +4,8 @@ The board is in the center. Virtual parts surround it. The left rail switches wo
 
 ![Wired Seed3 with a gain control, expression pedal, encoder, button, toggle and indicator](../images/hero.webp)
 
+**To pan**, drag empty canvas in either mode. Middle drag or hold Space while dragging to pan over a component. A click on empty canvas clears selection.
+
 **To edit**, stop execution. Choose **Select** and drag a part. Shift-click to group parts. Turn **Snap to grid** on for regular spacing. **Arrange circuit** repositions components and fits the view. Save first if you want to preserve a layout.
 
 **To test**, choose **Interact**. Drag a knob, click a toggle or hold a momentary button. **Run** with **Buffered** selected boots the firmware and sends input changes to the modeled devices. Allow time for the board to initialize. The controls cannot change firmware that never reads those pins.

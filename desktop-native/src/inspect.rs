@@ -11,6 +11,66 @@ fn split(ui: &mut Ui, name: &str, value: String, color: Color32) {
         ui.label(RichText::new(value).monospace().size(21.).color(color));
     });
 }
+fn external_memory(ui: &mut Ui, bank: &Value) {
+    let x = &bank["external"];
+    let active = num(&bank["cpu_data_bytes"]) > 0.;
+    let placed = num(&bank["footprint"]) > 0.;
+    section(ui, "External SDRAM");
+    ui.colored_label(
+        if active || placed { GOLD } else { DIM },
+        if active {
+            "CPU traffic observed"
+        } else if placed {
+            "ELF uses external storage"
+        } else {
+            "No external ELF allocation"
+        },
+    );
+    ui.small("Functional mapping only. Startup and access timing are unverified.");
+    for issue in items(&x["issues"]) {
+        ui.colored_label(GOLD, txt(issue));
+    }
+    ui.collapsing("Access details", |ui| {
+        if !items(&x["init_symbols"]).is_empty() {
+            ui.small("Linked setup symbols do not prove initialization.")
+                .on_hover_text(
+                    items(&x["init_symbols"])
+                        .iter()
+                        .map(txt)
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                );
+        }
+        if x["reads"].is_null() {
+            ui.small("No memory trace. Static placement can miss raw pointers and DMA.");
+            return;
+        }
+        if x["coverage_limited"] == true {
+            ui.colored_label(GOLD, "Touch coverage truncated");
+        }
+        for (label, key) in [
+            ("Read ops", "reads"),
+            ("Write ops", "writes"),
+            ("Adjacent", "contiguous"),
+            ("Same line", "same_line"),
+            ("32 B lines", "distinct_lines"),
+            ("Full lines", "full_lines"),
+            ("Split ops", "line_splits"),
+        ] {
+            row(ui, label, txt(&x[key]), FG);
+        }
+        ui.small("CPU data only. Line locality does not measure cache hits or bus traffic.");
+        if let Some(count) = x["count"].as_u64() {
+            row(ui, "Last COUNT¹", count, FG);
+            ui.small("¹ Last captured write. Verify clock, mode and refresh on the target.");
+        } else {
+            ui.small("No refresh write captured.");
+        }
+        if let Some(mode) = x["mode"].as_u64() {
+            row(ui, "Mode word", format!("0x{mode:03X}"), FG);
+        }
+    });
+}
 fn chart(ui: &Ui, title: &str, r: Rect, rows: &[Value], key: &str, c: Color32) {
     let p = ui.painter();
     fill(p, r, 5, rgb(0x15191e));
@@ -349,6 +409,14 @@ ui.add_space(5.);ui.colored_label(DIM,"The budget uses the configured clock. Exe
                             self.filter.clear();
                         }
                     }
+                    let ext = &mem["banks"]["SDRAM"];
+                    if self.bank == "SDRAM"
+                        || num(&ext["footprint"]) > 0.
+                        || num(&ext["cpu_data_bytes"]) > 0.
+                        || !items(&ext["external"]["issues"]).is_empty()
+                    {
+                        external_memory(ui, ext);
+                    }
                     section(ui, "Stack observation");
                     let s = &mem["stack"];
                     if s.is_null() {
@@ -522,12 +590,15 @@ ui.add_space(5.);ui.colored_label(DIM,"The budget uses the configured clock. Exe
             .ctx()
             .data(|m| m.get_temp::<bool>(key.with("zero")))
             .unwrap_or(false);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.add(
                 TextEdit::singleline(&mut search)
-                    .desired_width(260.)
+                    .desired_width(300.)
                     .hint_text("Search controls, registers and IRQs"),
             );
+            if !search.is_empty() && ui.button("Clear").clicked() {
+                search.clear();
+            }
             ui.checkbox(&mut zero, "Include zero registers");
         });
         ui.ctx().data_mut(|m| {

@@ -178,6 +178,10 @@ pub fn choose(op: &str) -> Option<String> {
 #[cfg(windows)]
 pub struct Job(windows_sys::Win32::Foundation::HANDLE);
 #[cfg(windows)]
+// The job owns an ordinary Windows kernel handle, which can be moved across
+// threads. It is closed once when the bridge drops its last owner.
+unsafe impl Send for Job {}
+#[cfg(windows)]
 impl Job {
     pub fn own(child: &std::process::Child) -> std::io::Result<Self> {
         use std::os::windows::io::AsRawHandle;
