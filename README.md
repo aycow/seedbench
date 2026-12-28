@@ -4,11 +4,13 @@
 
 Run compiled ARM firmware in Renode, wire virtual controls and send a stereo WAV through your own audio callback. No physical board required.
 
-![SeedBench Workbench with a wired Daisy Seed3, Gain knob, expression pedal, encoder, switches and Signal LED](docs/images/hero.webp)
+[![Download for Windows](assets/branding/download-windows.svg)](https://github.com/aycow/seedbench/releases/download/v0.1.0-alpha.2/SeedBench-0.1.0-alpha.2-Setup-x64.exe)
 
 **Windows 11 x64 · Free and open source · Experimental alpha**
 
-The unsigned installer needs internet access to fetch and verify its dependencies automatically. No physical Daisy Seed is needed. Live instrument monitoring is experimental. [Installation and runtime terms](docs/getting-started/windows.md)
+![SeedBench Workbench with a wired Daisy Seed3, Gain knob, expression pedal, encoder, switches and Signal LED](docs/images/hero.webp)
+
+This unsigned installer needs internet access to download and verify dependencies automatically. Live instrument monitoring is experimental. [Installation and runtime terms](docs/getting-started/windows.md) · [Release notes and checksums](https://github.com/aycow/seedbench/releases/tag/v0.1.0-alpha.2)
 
 [Build from source](docs/development/building.md) · [First project](docs/getting-started/first-project.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility/firmware.md) · [Contributing](CONTRIBUTING.md)
 
