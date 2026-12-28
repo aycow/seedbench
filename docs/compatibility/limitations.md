@@ -7,9 +7,9 @@
 | Linux x86-64 | Source and headless test paths exist. Full GUI and package qualification remain unverified. |
 | macOS | Unverified |
 | File-based processing | Supported within [covered formats](peripherals.md) |
-| Physical audio, analog fidelity and hardware timing | Unverified |
+| Physical audio | Experimental Windows playback and monitoring. Analog fidelity and physical round-trip latency remain unverified. |
 | Buffered streaming | Experimental. Scheduling and startup gaps remain possible. |
-| Performance model | Experimental. Incomplete samples, cache assumptions and contention can change conclusions. |
+| Performance model | [Tested on selected Seed3 callbacks](../development/timing-model.md#seed3-hardware-validation). Incomplete samples, cache assumptions and contention can change conclusions. |
 | Complete peripheral, USB and bootloader behavior | Unsupported |
 | Standalone compiler or physical programmer | Outside the application |
 

@@ -2,6 +2,8 @@
 
 Start with [Gain & Bypass](../docs/getting-started/first-project.md) to see an ARM program read a virtual knob and drive an LED. Use the other examples to compare stereo alignment, effects and processor demand on the same input.
 
+For timing experiments, start with the [Performance guide](../docs/user-guide/performance.md). The [hardware benchmarks](../docs/development/timing-model.md#seed3-hardware-validation) cover selected callback workloads. Results for external SDRAM and Seed2 DFM remain unverified.
+
 ## Build and open
 
 1. Follow the [Windows setup and manual SDK preparation](../docs/development/building.md#build-the-examples). From the root, run `python scripts/bootstrap.py --examples` to compile all eight audio targets. Then run `python scripts/desktop.py build` and `python scripts/desktop.py run`.

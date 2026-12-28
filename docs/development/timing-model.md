@@ -19,6 +19,26 @@ Selected Seed3 callback paths use a model calibrated against physical measuremen
 
 The pipeline viewer uses bounded samples. The trace may contain only a prefix of the emulated interval. Function rankings and cache views are bounded too. Sensitivity is a comparison between assumptions. It supplies no physical calibration or statistical confidence interval. Validate deadline and thermal conclusions on real hardware.
 
+## Seed3 hardware validation
+
+The M31.1 study compared forecasts with cycle counts on a physical Daisy Seed3 at 400 MHz. The model and predictions were frozen before the held-out hardware results were opened. These are project measurements of the calibrated estimator. The emulator itself still runs on Renode virtual time.
+
+Each of 30 application families ran for 512 blocks. The estimator sampled 12 detailed traces per family. The study compared the predicted and measured **median callback cycles** in each family. It calculated `100 × abs(predicted − measured) / measured` and weighted families equally. Using the first value that reaches each percentile gives the 15th and 29th sorted errors for the median and P95.
+
+| Measurement | M31.1 result |
+| --- | ---: |
+| Median absolute percentage error | 3.68% |
+| P95 absolute percentage error | 11.44% |
+| Largest underestimate of median cycles | 16.16% |
+| Spearman rank correlation | 0.9982 |
+| Matching digital output fingerprints in the 30 application runs | 15,360 / 15,360 |
+
+The 15 original DSP families compiled with `-O2` had a median error of 1.82%. The 15 isolated callbacks from one DaisyExamples revision compiled with `-Os` had a median error of 6.98%. Seven included a layout conversion. The groups differ in both code and compiler settings. The study did not test 15 complete third-party products.
+
+The 95% bootstrap interval for the overall median was 1.70–5.78% across 10,000 whole-family resamples. An individual callback can have a larger error. The percentiles describe differences between families, not the slowest blocks within a run. Output fingerprints check digital behavior separately from timing.
+
+The calibrated path requires a verified Seed3 clock configuration, fixed stereo DMA framing and a supported 48 or 96 kHz rate. Check the profile shown in the report. These results do not establish whole-system cycle accuracy, deadline safety, Seed2 DFM timing, external SDRAM costs or live audio latency.
+
 ## Source orientation
 
-`timing/session.py` supervises acquisition and replay. `timing/src/` contains the standalone analyzer. The default model is in `timing/profiles/h750.json`. The native integration is in `desktop-native/src/perf/`. Compare model changes with hand-computable instruction sequences and old traces, then test fresh execution independently. Never fit the model to a desired utilization figure.
+`timing/session.py` supervises acquisition and replay. `timing/src/` contains the standalone analyzer. Original trace capture uses `timing/profiles/h750.json`. [State-aware analysis](../../timing/calibrated30.py) selects the [M31.1 scheduler](../../study31/model/src/main.rs) for eligible paths. The native integration is in `desktop-native/src/perf/`. Compare model changes with hand-computable instruction sequences and old traces, then test fresh execution independently. Never fit the model to a desired utilization figure.

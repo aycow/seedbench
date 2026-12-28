@@ -6,6 +6,20 @@
 
 Load a trusted ELF, set the board, inputs and controls, and stop buffered playback. Open **Performance**. Use the settings button beside **Analyze Performance** to select a preset. Close the inspector and click **Analyze Performance**. The worker starts a separate virtual board with the current settings. Prior knob movements, existing delay buffers and the live audio cursor do not carry across.
 
+Choose **State-aware analysis** for experimental cycle estimates on supported Seed3 internal-memory workloads. Start with **Standard**. The [hardware scores](../development/timing-model.md#seed3-hardware-validation) describe typical callback cycles across workload families. Check the scope and evidence for your own capture.
+
+| Preset | Callbacks | Detailed samples | Trace budget |
+|---|---:|---:|---:|
+| Quick | 256 | 6 | 32 MiB |
+| Standard | 2,400 | 12 | 64 MiB |
+| Detailed | 10,000 | 28 | 96 MiB |
+
+**Custom** also lets you select the callback body or the broader software service interval. Service estimates include conversion and interrupt software. They exclude hardware entry latency and return.
+
+### Original trace capture
+
+Select **Original trace capture** for the earlier instruction trace workflow. It uses separate limits.
+
 | Preset | Callback cap | Observation cap | Trace budget |
 |---|---:|---:|---:|
 | Quick | 5 | 6 ms | 8 MiB |
@@ -16,7 +30,7 @@ These are virtual observation limits. Boot, decoding, analysis and saving take a
 
 ## If a trace fills up
 
-For missing audio callbacks or a busy loop, choose **Custom → Use 30,000 slots**. This caps the run at 1 ms and 30,000 translated instruction slots with an 8 MiB recording budget. Adjust the limits if needed. When storage runs out, **Retry shorter** starts a bounded attempt and **Edit limits** opens the controls. No automatic retry occurs. A retained earlier report still describes the previous successful capture. Check its firmware and capture metadata.
+For missing audio callbacks or a busy loop in **Original trace capture**, choose **Custom → Use 30,000 slots**. This caps the run at 1 ms and 30,000 translated instruction slots with an 8 MiB recording budget. Adjust the limits if needed. When storage runs out, **Retry shorter** starts a bounded attempt and **Edit limits** opens the controls. No automatic retry occurs. A retained earlier report still describes the previous successful capture. Check its firmware and capture metadata.
 
 ## Interpret a result
 

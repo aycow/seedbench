@@ -64,6 +64,19 @@ ARM ELF → Renode (Cortex-M7) ↔ Virtual peripherals ↔ SeedBench
 
 A local Python worker supervises Renode. Its virtual codec feeds stereo samples through the emulated DMA and interrupt path. A separate run captures a bounded trace for offline analysis. [Follow a stereo frame](docs/development/architecture.md#follow-a-stereo-frame).
 
+## How close are the cycle estimates?
+
+On a physical **Daisy Seed3 at 400 MHz**, the M31.1 model estimated typical audio callback cost with **3.68% median absolute error** across 30 held-out workload families. The Performance workspace uses this model for supported internal-memory workloads.
+
+| Callback timing metric | Result |
+| --- | ---: |
+| Median absolute percentage error across 15 original DSP workloads | 1.82% |
+| Median across 15 isolated DaisyExamples callbacks | 6.98% |
+| 95th percentile of absolute percentage error across all 30 families | 11.44% |
+| Largest underestimate of a family's median cost | 16.16% |
+
+Use these estimates to compare DSP workloads. A callback can still miss a deadline even when its typical cost looks low. [See the measurement method and limits](docs/development/timing-model.md#seed3-hardware-validation).
+
 ## Current limits
 
 - **Hardware** · [Board profiles](docs/compatibility/boards.md) cover selected paths. Full bootloader execution, USB enumeration and device flashing are unsupported.

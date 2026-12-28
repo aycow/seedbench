@@ -16,10 +16,10 @@
 | I2C | Unverified | I2C1 uses an approximate model. There is no general transaction qualification. |
 | Timers | Partial | TIM2 and selected TIM5 interrupt behavior. No exact timer frequency claim. |
 | USB host, device workflows and DFU | Unsupported | No simulated host enumeration or device flashing. |
-| Desktop audio | Supported | Offline 48 kHz stereo, signed 16-bit PCM WAV, up to 10 seconds. |
+| Desktop audio | Supported | Offline 48 kHz stereo, signed 16-bit PCM WAV, up to 120 seconds. |
 | Fixed firmware blocks | Supported in reference matrix | The headless stereo matrix covers 4, 8, 16, 32, 48, 64 and 128 frames at 48 and 96 kHz. These 14 cases do not extend desktop import formats. |
 | 44.1 kHz desktop input | Unsupported | Convert a copy to 48 kHz before importing. |
 | Buffered file streaming | Experimental | Scheduling gaps and underruns can occur, particularly during startup. |
-| Pipeline, cache and bus estimation | Experimental | Offline analysis from an observed execution, without physical calibration. |
+| Pipeline, cache and bus estimation | Experimental | [Calibrated callback estimates](../development/timing-model.md#seed3-hardware-validation) for selected Seed3 internal-memory paths. External SDRAM timing remains unverified. |
 
 See [board selection](boards.md) and [execution architecture](../development/architecture.md).
