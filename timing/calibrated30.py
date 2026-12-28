@@ -253,12 +253,12 @@ def process(elf, work, req, opts, desktop, notify, exe, report):
     frames = cfg.get("frames")
     rate = cfg.get("sample_hz")
     if not exe.is_file():
-        return unsupported("Calibrated timing tool is missing. Install the matching private build.")
+        return unsupported("Calibrated timing tool is missing. Repair the installation or rebuild the matching analyzer.")
     if not (report["coverage"]["constant_configuration"] and cfg["core_verified"]
             and cfg["core_hz"] == 400000000 and cfg["hclk_hz"] == 200000000 and cfg["stable_endpoints"]
             and rate and min(abs(rate/f-1) for f in (48000, 96000)) < .01
             and frames and 1 <= frames <= 256 and not cfg.get("handoff")):
-        hint = ("Use Load ELF and choose resources/Performance/Cascade.elf from the M31 folder. "
+        hint = ("For the bundled demos, select Original trace capture in Performance settings. "
                 if hasattr(sys, "daisy_runtime") else "")
         return unsupported(hint + "Requires verified 400 MHz Seed3 clocks, fixed stereo DMA framing and 48 or 96 kHz. "
                            + "Observed core clock %s Hz." % cfg.get("core_hz", "unverified"))

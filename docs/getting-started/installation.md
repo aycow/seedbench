@@ -1,6 +1,8 @@
 # Start SeedBench on Windows
 
-The developer alpha is available as source. There is no public Windows installer or portable package. Start with the [Windows build guide](../development/building.md). Use a short, writable checkout path and run commands from its root in PowerShell.
+To run the bundled demos, use the [Windows installer guide](windows.md). To compile the program yourself, follow the [Windows build guide](../development/building.md).
+
+## Build from source
 
 | Goal | What to prepare |
 |---|---|
@@ -19,8 +21,6 @@ If a source file dialog asks for a path, paste the complete local path without q
 
 Keep the original project folder intact. Start the new build and follow [Open an older project](../user-guide/project-files.md#open-an-older-project). For startup or display problems, see [troubleshooting](troubleshooting.md).
 
-## Private package checks
-
-The [optional local packaging recipe](../development/building.md#private-windows-packaging) is separate from contributor setup. It depends on additional components with their own terms. Keep evaluation packages private. If working with such a build, confirm a trusted digest for the complete package first. Leave Windows protections enabled.
+## Settings
 
 Packaged builds keep per-user state under `%LOCALAPPDATA%\SeedBench`. When SeedBench preferences are absent, the application can read compatible settings from the previous application folder. It leaves the original files in place. Source builds do not rely on those packaged preferences.

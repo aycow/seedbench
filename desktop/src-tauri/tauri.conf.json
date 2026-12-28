@@ -1,6 +1,6 @@
 {
   "productName": "SeedBench",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "identifier": "io.github.aycow.seedbench.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

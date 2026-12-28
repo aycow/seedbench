@@ -1,0 +1,142 @@
+SeedBench for Windows x64
+Runtime downloads and third-party rights
+
+Setup uses your Internet connection to obtain three upstream packages
+directly from their publishers. Use them under their own terms. SeedBench's
+Apache-2.0 license covers eligible original project material. It does not
+relicense the downloaded software or grant rights to distribute a copy of
+the resulting installation. Review the terms below before proceeding.
+Setup checks each archive against the SHA-256 value below. This check
+identifies the expected bytes. It does not establish publisher identity.
+
+Renode 1.17.1 Windows portable
+https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.windows-portable.zip
+226e7f984e9532847733ef3befe11063a225991e6ad7e7c1423d1f59edf2e744
+
+Setup selects files for headless ARM emulation under runtime/renode.
+Keep the complete runtime/renode/licenses directory. See renode-license
+for the MIT terms and the individual notices there for third-party code.
+The package includes a private .NET runtime and third-party assemblies.
+https://github.com/dotnet/runtime/blob/v10.0.14/LICENSE.TXT
+https://github.com/dotnet/runtime/blob/v10.0.14/THIRD-PARTY-NOTICES.TXT
+Publisher source archive (separate download, includes submodules)
+https://github.com/renode/renode/releases/download/v1.17.1/renode_1.17.1_source.tar.xz
+SHA-256 e361d45b7e7ffa68f714b5bccacd40709896c617cf037540cad3f6ae5fa25a81
+https://github.com/renode/renode/tree/e91f8232b77f0b73d8f0804da6d2b231be4af046
+https://github.com/renode/renode-infrastructure/tree/137582ff0564c25f0bf3ea24870018c87a66f88c
+
+The ARM translation library uses LGPL code with individual file exceptions.
+Read the SoftFloat Release 2b conditions before installing or using it.
+Users must be able and willing to assume full responsibility for all
+losses, costs or other problems due to this code and effectively indemnify
+John Hauser and the International Computer Science Institute against such
+problems incurred by customers and clients. See the full conditions and
+derivative source notice requirements in the upstream header below.
+https://github.com/antmicro/tlib/blob/c04522a9c886ba743c77a86b0c879103a2ef46d0/softfloat-2/softfloat-2.c
+See also tlib-license, libllvm-disas-license and llvm-license. The ARM
+library uses SoftFloat 2. The separate SoftFloat 3 source tree is used
+for other targets.
+https://github.com/antmicro/tlib/tree/c04522a9c886ba743c77a86b0c879103a2ef46d0
+https://github.com/antmicro/berkeley-softfloat-3/tree/6a9815f99719a24705e7a834f0ef34ac57441904
+
+For GtkSharp and related bindings see GtkSharp-license and companion
+notices. The original download contains PacketDotNet.dll. SeedBench
+does not extract this network library. Its upstream notice is preserved
+as Packet.Net-license. IPProtocolType.cs and Utils/AnsiEscapeSequences.cs
+in PacketDotNet have individual MPL 1.1 headers. See the source below
+and https://www.mozilla.org/MPL/1.1/. For NetMQ see
+NetMQ-license, including the linking exception. The GNU LGPL v3 includes
+the GPL v3 terms. See licenses/GPL3.txt after installation or visit
+ https://www.gnu.org/licenses/gpl-3.0.html
+https://www.nuget.org/packages/GtkSharp/3.24.24.95
+https://github.com/GtkSharp/GtkSharp
+https://github.com/antmicro/Packet.Net/tree/20e0f2fe40743fed4e6a81bb8fe9523c257f168b
+https://github.com/zeromq/netmq/tree/42ac47eb11b02cadaa77fff1c8b3c5edabfc924f
+
+AsyncIO 0.1.69 and NaCl.Net 0.1.13 use the Mozilla Public License 2.0.
+See AsyncIO-license and https://www.mozilla.org/MPL/2.0/
+https://github.com/somdoron/AsyncIO/tree/0b0cf4c65b049b2e483b172e530f4db970db25e4
+https://github.com/somdoron/NaCl.net/tree/aee0c42faf09e7c4f4eea66a395aa77b2c30ce6d
+
+These links identify upstream projects and relevant source revisions.
+They are not a warranty of exact build correspondence or a source offer.
+For corresponding build materials, consult the provider of the binaries.
+
+SeedBench imposes no additional restriction on modification or reverse
+engineering for debugging changes to LGPL libraries. To try a compatible
+replacement, close SeedBench and Renode. Work in a separate private
+source build. In the staging tree, replace the assembly in runtime/renode
+or translate-arm-m-le.so under runtime/renode/platform-lib/win-x64.
+Preserve the file name, architecture, interface and dependencies.
+Regenerate the runtime manifest and version record with the packaging
+scripts before launching a fresh session. Direct edits to installed files
+can fail integrity checks. Test firmware startup and audio. Preserve
+changes separately and keep your original installation for recovery.
+Custom builds may affect compatibility and test results.
+
+CPython 3.14.0 Windows embeddable package
+https://www.python.org/ftp/python/3.14.0/python-3.14.0-embed-amd64.zip
+8d4d3590c10449d78aa4375f534e6d5f3027d67fdc362dd1a882279db6f90fdf
+
+See runtime/python/LICENSE.txt for Python Software Foundation and
+third-party terms, including the Microsoft Visual C++ runtime conditions.
+The VC runtime DLLs from the Python archive remain beside Python only.
+GNU-target packages use the MinGW-w64 runtime and Windows UCRT.
+See licenses/native for applicable GCC and MinGW-w64 terms in those builds.
+MSVC-target builds instead link Microsoft runtime code statically and
+require separate permission review before distribution. The project
+license does not replace the licenses of these components.
+https://learn.microsoft.com/en-us/cpp/windows/choosing-a-deployment-method
+https://www.python.org/downloads/release/python-3140/
+https://docs.python.org/3.14/license.html
+https://github.com/python/cpython/blob/v3.14.0/PC/crtlicense.txt
+https://github.com/python/cpython/tree/v3.14.0
+
+Capstone 5.0.6 Windows x64 Python wheel
+https://files.pythonhosted.org/packages/da/72/ff7894c2fb5716d9a3ce9c27ba34b29d991a11d8442d2ef0fcdc5564ba7e/capstone-5.0.6-py3-none-win_amd64.whl
+761c3deae00b22ac697081cdae1383bb90659dd0d79387a09cf5bdbb22b17064
+
+The Python modules and native disassembler are in runtime/vendor/capstone.
+Keep licenses/capstone.txt with them. See also the LLVM-derived code terms.
+https://pypi.org/project/capstone/5.0.6/
+https://github.com/capstone-engine/capstone/blob/5.0.6/LICENSE_LLVM.TXT
+https://github.com/capstone-engine/capstone/tree/5.0.6
+
+Parts of the ARM floating-point code have distinct origins.
+The tlib history identifies float32_to_uint64 and roundAndPackUint64
+contributions by Tom Musta under SoftFloat 2a. Keep the 2a notice in
+licenses/tlib-headers.txt alongside the 2b and Release 3e notices.
+https://github.com/antmicro/tlib/commit/31da9fa036d476876324cbc1ec71cc113b421fe2
+
+The ARM translator derives from SoftFloat. Release 2b notice from
+softfloat-2/softfloat-2.c. Other portions and licenses are identified
+in licenses/tlib-headers.txt. Read them before use.
+
+   This C source file is part of the SoftFloat IEC/IEEE Floating-point Arithmetic
+   Package, Release 2b.
+
+   Written by John R. Hauser.  This work was made possible in part by the
+   International Computer Science Institute, located at Suite 600, 1947 Center
+   Street, Berkeley, California 94704.  Funding was partially provided by the
+   National Science Foundation under grant MIP-9311980.  The original version
+   of this code was written as part of a project to build a fixed-point vector
+   processor in collaboration with the University of California at Berkeley,
+   overseen by Profs. Nelson Morgan and John Wawrzynek.  More information
+   is available through the Web page `http://www.cs.berkeley.edu/~jhauser/
+   arithmetic/SoftFloat.html'.
+
+   THIS SOFTWARE IS DISTRIBUTED AS IS, FOR FREE.  Although reasonable effort has
+   been made to avoid it, THIS SOFTWARE MAY CONTAIN FAULTS THAT WILL AT TIMES
+   RESULT IN INCORRECT BEHAVIOR.  USE OF THIS SOFTWARE IS RESTRICTED TO PERSONS
+   AND ORGANIZATIONS WHO CAN AND WILL TAKE FULL RESPONSIBILITY FOR ALL LOSSES,
+   COSTS, OR OTHER PROBLEMS THEY INCUR DUE TO THE SOFTWARE, AND WHO FURTHERMORE
+   EFFECTIVELY INDEMNIFY JOHN HAUSER AND THE INTERNATIONAL COMPUTER SCIENCE
+   INSTITUTE (possibly via similar legal warning) AGAINST ALL LOSSES, COSTS, OR
+   OTHER PROBLEMS INCURRED BY THEIR CUSTOMERS AND CLIENTS DUE TO THE SOFTWARE.
+
+   Derivative works are acceptable, even for commercial purposes, so long as
+   (1) the source code for the derivative work includes prominent notice that
+   the work is derivative, and (2) the source code includes prominent notice with
+   these four paragraphs for those parts of this code that are retained.
+
+   =============================================================================

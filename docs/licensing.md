@@ -20,7 +20,7 @@ Follow the [build guide](development/building.md) to obtain the pinned developer
 
 To compile the supplied examples, first review the terms for libDaisy and its dependencies, including the ST USB [Device license](https://github.com/STMicroelectronics/stm32-mw-usb-device/blob/7b5e6886d2f11ad15d2b46364e8a96984358f639/LICENSE.md) and [Host header](https://github.com/daisyaudio/libDaisy/blob/9498417add4a4c76bc10737d5e9f43750a4da639/Middlewares/ST/STM32_USB_Host_Library/Core/Inc/usbh_def.h). These identify SLA0044 restrictions. Check that you may acquire and use those inputs for your intended purpose, including emulation, even if link-time removal omits USB routines. You can instead open a compatible ELF you have permission to run.
 
-SeedBench claims no ownership of your firmware, projects or audio. Keep the licenses for your source, linked libraries, startup code, runtime and assets in mind when sharing a build. A local build can include third-party material absent from this repository. The Windows packaging scripts describe private evaluation builds. Public distribution of those packages requires separate review of the actual bundled components.
+SeedBench claims no ownership of your firmware, projects or audio. Keep the licenses for your source, linked libraries, startup code, runtime and assets in mind when sharing a build. A local build can include third-party material absent from this repository. The Windows installer downloads three upstream archives under their own terms. Read the [runtime conditions](../distribution/notices/upstream.txt), including the SoftFloat responsibility warning, and the [distribution notes](../distribution/notices/redistribution.md).
 
 ## Contributions
 

@@ -11,7 +11,7 @@ def portable(c):
     def group(f):
         path = f.relative_to(c.PAYLOAD)
         if f.name == "vcruntime140.dll":
-            return "App-local CRT"
+            return "CPython"
         if f.name == "SeedBench.exe":
             return "Native"
         if "licenses" in path.parts or f.suffix == ".md" or "NOTICES" in f.name:
@@ -75,7 +75,7 @@ def portable(c):
             "Examples": ["Examples"],
             "Renode": ["Renode", "Renode native"],
             "Framework": [".NET and Windows SDK"],
-            "Python": ["CPython", "App-local CRT"],
+            "Python": ["CPython"],
             "Binutils": ["Binutils"],
         }
         if "rustTargets" in r:
@@ -104,8 +104,10 @@ def portable(c):
 
 
 def installer(c):
+    import bootstrap
+    core, helper = bootstrap.prepare(c)
     version = os.environ.get("DAISY_SETUP_VERSION", c.VERSION)
-    if version != "0.1.0-alpha.1" and (
+    if version != "0.1.0-alpha.2" and (
         not all(n.isdecimal() for n in version.split("."))
         or len(version.split(".")) != 3
     ):
@@ -137,16 +139,30 @@ def installer(c):
         + ['  Delete "$\u007bfolder\u007d\\Uninstall.exe"']
         + [f'  RMDir "$\u007bfolder\u007d\\{p.relative_to(c.PAYLOAD)}"' for p in dirs]
     )
-    minimum_mib = max(350, (sum(f.stat().st_size for f in paths) + 2**20 - 1) // 2**20 + 32)
+    # Check each owned file after deletion. Do not mistake an unrelated
+    # file in a retained non-empty directory for an uninstall failure.
+    removal = "\n".join(
+        f'  Delete "$INSTDIR\\{p.relative_to(c.PAYLOAD)}"\n'
+        f'  IfFileExists "$INSTDIR\\{p.relative_to(c.PAYLOAD)}" removalFailed'
+        for p in paths
+    )
+    removal += "\n" + "\n".join(
+        f'  RMDir "$INSTDIR\\{p.relative_to(c.PAYLOAD)}"' for p in dirs
+    )
+    minimum_mib = max(500, (sum(f.stat().st_size for f in paths) + 2**20 - 1) // 2**20 + 32)
     for key, text in dict(
         VERSION=version,
-        TUPLE="0.1.0.1" if version == "0.1.0-alpha.1" else version + ".0",
-        PAYLOAD=str(c.PAYLOAD),
+        TUPLE="0.1.0.2" if version == "0.1.0-alpha.2" else version + ".0",
+        PAYLOAD=str(core),
+        HELPER=str(helper),
+        TERMS=str(c.DIST / "notices/upstream.txt"),
         OUTPUT=str(dest),
         MINMIB=str(minimum_mib),
         MINBYTES=str(minimum_mib * 2**20),
         KIB=str(sum(f.stat().st_size for f in paths) // 1024),
         DELETE=delete,
+        REMOVE=removal,
+        PLAN=c.digest(c.WORK / "plan.tsv"),
         BACKUP=backup,
         RESTORE=restore,
         COMMIT=commit,
@@ -173,70 +189,46 @@ def installer(c):
 
 
 def verify(c):
-    report = json.loads((c.OUT / "M24-runtime-inventory.json").read_bytes())
-    manifest = {r["file"]: r["sha256"] for r in report["files"]}
-    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(c.ZIP) as z:
-        assert sorted(z.namelist()) == sorted(
-            "SeedBench/" + name for name in manifest
-        )
-        z.extractall(tmp)
-        for name, digest in manifest.items():
-            assert (
-                c.digest(Path(tmp) / "SeedBench" / name)
-                == digest
-                == c.digest(c.PAYLOAD / name)
-            ), name
-    assert c.SETUP.read_bytes()[:2] == b"MZ"
-    source = hashlib.sha256()
-    for (
-        directory
-    ) in "scripts distribution desktop-native/src hardware audio live peripherals platforms profiling timing/src timing/profiles".split():
-        for f in c.files(c.ROOT / directory):
-            if f.suffix in (
-                ".py",
-                ".rs",
-                ".nsi",
-                ".cs",
-                ".repl",
-                ".resc",
-                ".json",
-                ".rc",
-            ):
-                source.update(
-                    f.relative_to(c.ROOT).as_posix().encode() + f.read_bytes()
-                )
-    for rel in ("timing/session.py", "timing/acquire.py", "timing/pack.py",
-                "timing/Recorder.cs", "timing/ConditionProbe.cs",
-                "timing/Cargo.toml", "desktop-native/Cargo.toml", "desktop-native/build.rs"):
-        source.update(rel.encode() + (c.ROOT / rel).read_bytes())
-    now = datetime.now(timezone.utc).isoformat()
-    record = dict(
-        sourceTree=source.hexdigest(),
-        armGNU="10-2020-q4-major",
-        libDaisy=c.REV,
-        pins=json.loads((c.DIST / "pins.json").read_bytes()),
-        cargoLock=c.digest(c.ROOT / "desktop-native/Cargo.lock"),
-        timingLock=c.digest(c.ROOT / "timing/Cargo.lock"),
-        embedded=json.loads((c.PAYLOAD / "version.json").read_bytes()),
-        timestamp=now,
-        version=c.VERSION,
-        OS=platform.platform(),
-        python=platform.python_version(),
-        rust=sp.check_output(["rustc", "-V"], text=True).strip(),
-        config="locked release MSVC, remapped user profile, RC, ZIP deflate 7, NSIS 3.13 solid zlib",
-        installer=c.SETUP.stat().st_size,
-        zip=c.ZIP.stat().st_size,
-        installed=sum(r["bytes"] for r in report["files"]),
-        artifacts={f.name: c.digest(f) for f in [c.SETUP, c.ZIP]},
-    )
-    c.write(c.RELEASE / "build.json", record)
-    sums = "".join(
-        c.digest(f) + "  " + f.name + "\n"
-        for f in c.files(c.RELEASE)
-        if f.name != "SHA256SUMS.txt"
-    )
-    (c.RELEASE / "SHA256SUMS.txt").write_text(sums)
-    for f in [c.SETUP, c.ZIP]:
-        c.put(f, c.OUT / f.name)
-        assert c.digest(c.OUT / f.name) == record["artifacts"][f.name]
-    print("Verified both artifacts", record["artifacts"])
+    """Check both sides of the acquisition boundary without running setup."""
+    import re
+
+    plan = [line.split("\t") for line in (c.WORK / "plan.tsv").read_text().splitlines()]
+    owned = {r[2]: r[4] for r in plan if r[0] == "core"}
+    manifest = {r[2]: r[4] for r in plan if r[0] != "archive"}
+    if manifest != {p.relative_to(c.PAYLOAD).as_posix(): c.digest(p) for p in c.files(c.PAYLOAD)}:
+        raise ValueError("Reconstructed payload differs from the plan")
+    tool = shutil.which("7z") or r"C:\Program Files\7-Zip\7z.exe"
+    listing = sp.check_output([tool, "l", "-ba", "-slt", "-sccUTF-8", c.SETUP]).decode()
+    items = re.findall(r"(?m)^Path = (.+?)\r?\nSize = (\d*)\r?$", listing)
+    checked, extras = {}, {}
+    with zipfile.ZipFile(c.CACHE / "nsis-3.13.zip") as z:
+        expected = {Path(f).name: z.read(f) for f in z.namelist()
+                    if f.endswith(("x86-unicode/nsDialogs.dll", "x86-unicode/System.dll", "/Wizard/win.bmp"))}
+    expected["modern-wizard.bmp"] = expected.pop("win.bmp")
+    expected["Acquire.exe"] = (c.WORK / "Acquire.exe").read_bytes()
+    expected["SeedBench-terms.txt"] = (c.DIST / "notices/upstream.txt").read_bytes()
+    with sp.Popen([tool, "x", "-so", c.SETUP], stdout=sp.PIPE) as proc:
+        try:
+            for name, length in items:
+                size = int(length) if length else len(expected[Path(name).name])
+                data = proc.stdout.read(size)
+                digest = hashlib.sha256(data).hexdigest()
+                if name.startswith("$PLUGINSDIR\\"):
+                    if expected[Path(name).name] != data:
+                        raise ValueError(name)
+                    extras[Path(name).name] = dict(bytes=size, sha256=digest)
+                else:
+                    rel = Path(name).relative_to(".incoming").as_posix()
+                    if rel in checked or owned.get(rel) != digest:
+                        raise ValueError(name)
+                    checked[rel] = digest
+            if proc.stdout.read(1) or proc.wait(timeout=60) or checked != owned or extras.keys() != expected.keys():
+                raise ValueError("Installer content mismatch")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+    report = dict(installer=c.digest(c.SETUP), version=c.VERSION, core=checked, helperAndPlugins=extras,
+                  plan=c.digest(c.WORK / "plan.tsv"), installedFiles=len(manifest),
+                  installedBytes=sum(int(r[3]) for r in plan if r[0] != "archive"))
+    c.write(c.OUT / "verified.json", report)
+    print("Verified", len(checked), "embedded files and", len(extras), "setup resources.")

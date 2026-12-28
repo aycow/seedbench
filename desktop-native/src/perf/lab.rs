@@ -17,6 +17,28 @@ pub(super) struct Lab {
     last: Instant,
 }
 impl Studio {
+    // Deliver scripted pointer events through egui, without moving the system pointer.
+    pub(crate) fn test_pointer(&self, input: &mut eframe::egui::RawInput) {
+        let Some(l) = &self.analysis.lab else { return };
+        let Some(x) = l.commands.get(l.step) else {
+            return;
+        };
+        if x["op"] != "pointer" {
+            return;
+        }
+        // A background QA window loses OS focus. Keep the synthetic drag in one focused viewport.
+        input.focused = true;
+        let pos = pos2(num(&x["x"]), num(&x["y"]));
+        input.events.push(eframe::egui::Event::PointerMoved(pos));
+        if let Some(pressed) = x["down"].as_bool() {
+            input.events.push(eframe::egui::Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::default(),
+            });
+        }
+    }
     pub(crate) fn perf_test(&mut self, ctx: &Context, t: Instant) {
         let now = Instant::now();
         let mut l = self.analysis.lab.take().unwrap_or_else(|| {
@@ -81,6 +103,7 @@ impl Studio {
         let mut next = true;
         match op {
             "ready" => next = self.ready,
+            "edit-mode" => self.bench.edit = x["edit"] == true,
             "fw" => self.example(x["name"].as_str().unwrap()),
             "audio-setup" => {
                 self.tab = 1;
@@ -455,6 +478,7 @@ impl Studio {
         let a = &self.analysis;
         if next || dt > num(&x["s"]) + (if op == "shot" { 8. } else { 310. }) {
             let mut info = json!({"cmd":x,"ms":l.start.elapsed().as_millis(),"elapsed":dt,"loaded":a.current.is_some(),"active":a.flight.is_some(),"message":a.message,"fault":self.fault,"live":self.live,"controls":self.status["controls"],"output_frames":self.status["output_frames"],"prefill_s":self.status["file_prefill_s"],"startup_wait_s":self.status["startup_wait_s"],"rendered":self.status["rendered_frames"],"health":self.status["health"],"overruns":self.status["input_overruns"],"underruns":self.status["output_underruns"],"storage_limited":a.storage.is_some(),"prefix_replay_available":a.storage.as_ref().is_some_and(|s|s.prefix.is_some()),"evidence":a.current.as_ref().map(|r| &r.data["timing_evidence"]),"analysis_ms":a.last_ms,"frames":l.frames.len(),"view":[ctx.content_rect().width(),ctx.content_rect().height()]});
+            info["canvas"] = json!({"pan":[self.bench.pan.x,self.bench.pan.y],"edit":self.bench.edit,"panel":self.project.panel(),"focus":ctx.input(|i|i.focused),"cursor":format!("{:?}",ctx.output(|o| o.cursor_icon))});
             info["paused"] = json!(self.paused);
             info["position"] = json!(self.monitor.offset);
             info["version"] = json!(env!("CARGO_PKG_VERSION"));

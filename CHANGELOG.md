@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.0-alpha.2
+
+- Install on Windows 11 x64 without administrator rights. Setup verifies upstream downloads and includes five original ARM demos.
 
 - Pan from empty Workbench space and inspect long labels in compact layouts.
 - Preview audio and try opt-in Windows instrument monitoring with smoothed level and mix controls.

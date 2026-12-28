@@ -1,0 +1,100 @@
+Renode model sources
+--------------------
+
+peripherals/H750Adc.cs follows STM32H7_ADC.cs in Renode Infrastructure
+137582f with a changed channel count and explicit DMA arguments.
+Copyright (c) 2010-2026 Antmicro
+
+platforms/seed-common.repl and platforms/controls.repl share STM32H7 definitions from Renode e91f823
+with project board wiring, memory layout and modeled peripherals.
+Copyright (c) Antmicro <www.antmicro.com>
+
+The MIT License (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+libtftp
+-------
+
+The source of the BSD-3-Clause grant is retained in
+runtime/renode/licenses/InpliTftpServer-license.
+
+Copyright 2018 Telenor Inpli AS Norway
+Modified 2020 Antmicro <www.antmicro.com>
+Project copyright metadata also identifies 2019 Telenor AS.
+
+https://github.com/antmicro/InpliTftpServer/tree/2a4877dce99fd7a30b85b5bf217c631538cd7086/libtftp
+
+Native desktop typefaces
+------------------------
+
+The following unmodified font files are embedded by epaint_default_fonts 0.33.3.
+Keep each complete grant under licenses/fonts with this notice.
+https://crates.io/crates/epaint_default_fonts/0.33.3
+
+Hack-Regular.ttf
+Copyright (c) 2018 Source Foundry Authors
+Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
+DejaVu contributions are in the public domain. Preserve the Bitstream and
+Vera reserved font names. See Hack-Regular.txt for the MIT and Vera terms.
+
+NotoEmoji-Regular.ttf
+Copyright 2013 Google Inc. All Rights Reserved.
+SIL Open Font License 1.1 in OFL.txt.
+
+Ubuntu-Light.ttf
+Copyright 2011 Canonical Ltd.
+Ubuntu Font Licence 1.0 in UFL.txt.
+
+emoji-icon-font.ttf
+Copyright (c) 2014 John Slegers
+MIT license in emoji-icon-font-mit-license.txt.
+
+Capstone 5.0.6, Motorola M68K decoder
+-------------------------------------
+
+This backend includes work based on MUSASHI, modified for Capstone by
+Daniel Collin, 2015-2019. Preserve this additional MIT notice.
+https://github.com/capstone-engine/capstone/blob/accf4df62f1fba6f92cae692985d27063552601c/arch/M68K/M68KDisassembler.c
+
+/*
+ *                                  MUSASHI
+ *                                Version 3.4
+ *
+ * A portable Motorola M680x0 processor emulation engine.
+ * Copyright 1998-2001 Karl Stenerud.  All rights reserved.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */

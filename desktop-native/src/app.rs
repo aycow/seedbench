@@ -816,7 +816,7 @@ impl Studio {
 if ui.checkbox(&mut physical,"Physical contacts").on_hover_text("Show contact roles and pad numbers. Only modeled signals are connectable.").changed(){self.project.view=if physical{"Physical"}else{"Functional"}.into();}
 
                             ui.add_enabled(!self.live,Checkbox::new(&mut self.record,"Record virtual events"));
-                            ui.label("File I/O only · no device monitoring");
+                            ui.label("Monitoring is opt-in in Audio setup");
                             ui.separator();
                             if ui.button("Help & third-party notices").clicked() {
                                 ui.ctx().data_mut(|d| d.insert_temp(Id::new("guide"), 0usize));
@@ -1054,6 +1054,11 @@ ui.label(RichText::new(message).color(color).size(12.)).on_hover_text("Includes 
     }
 }
 impl eframe::App for Studio {
+    fn raw_input_hook(&mut self, _ctx: &Context, input: &mut eframe::egui::RawInput) {
+        if self.qa.mode == "--perf-qa" {
+            self.test_pointer(input);
+        }
+    }
     fn on_exit(&mut self) {
         if self.live {
             self.monitor_stop();

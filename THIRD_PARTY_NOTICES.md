@@ -26,7 +26,7 @@ Preserve these upstream notices and the MIT grant below when copying the corresp
 
 ## Separately acquired dependencies and internal packaging
 
-The repository supplies no Windows application bundle. For private packaging builds, use `THIRD_PARTY_NOTICES.txt` and `DEPENDENCIES.md` in the generated application directory for versioned component references. Retain `licenses/`, `runtime/renode/licenses/`, `runtime/python/LICENSE.txt` and the SPDX document accompanying the release. The internal Windows catalog distinguishes build inputs from runtime packages. The text below summarizes significant inputs. It cannot replace the complete license texts.
+For the Windows developer alpha, use `THIRD_PARTY_NOTICES.txt` and `DEPENDENCIES.md` in the generated application directory for versioned component references. Retain `licenses/`, `runtime/renode/licenses/`, `runtime/python/LICENSE.txt` and the upstream terms and release notices. The Windows catalog distinguishes build inputs from runtime packages. The text below summarizes significant inputs. It cannot replace the complete license texts.
 
 | Component | Provenance and terms |
 |---|---|

@@ -1,4 +1,4 @@
-"""Build a local, unsigned, offline Windows evaluation bundle."""
+"""Build the Windows desktop or invoke the online installer recipe."""
 
 import argparse, csv, hashlib, json, os, platform, shutil, subprocess as sp, sys, tempfile, time, zipfile
 from pathlib import Path
@@ -11,9 +11,9 @@ WORK = OUT / "pack"
 CACHE = ROOT / ".deps/m20"
 RELEASE = OUT / "release"
 PAYLOAD = WORK / "SeedBench"
-ZIP = RELEASE / "SeedBench-0.1.0-alpha.1-Portable-x64.zip"
-SETUP = RELEASE / "SeedBench-0.1.0-alpha.1-Setup-x64.exe"
-VERSION = "0.1.0-alpha.1"
+ZIP = RELEASE / "SeedBench-0.1.0-alpha.2-Portable-x64.zip"
+SETUP = RELEASE / "SeedBench-0.1.0-alpha.2-Setup-x64.exe"
+VERSION = "0.1.0-alpha.2"
 EXAMPLES = "controls ambience passthrough half delay reverb biquad dsp".split()
 sys.path.insert(0, str(DIST))
 
@@ -274,35 +274,14 @@ from artifacts import portable, installer, verify
 
 
 def main():
+    """Use the same verified online package path as the release build."""
     os.chdir(ROOT)
-    for f in WORK, RELEASE:
-        f.mkdir(exist_ok=True, parents=True)
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument(
-        "action",
-        choices="clean prepare build stage audit portable installer verify all".split(),
-    )
-    a = cli.parse_args().action
-    if a == "clean":
-        return clean()
-    if a == "prepare":
-        return prepare()
-    if a in ("all", "build"):
-        native(bundled=True)
-    if a in ("all", "build", "stage"):
-        stage()
-    if a in ("all", "build", "audit"):
-        from inventory import audit
-
-        audit(sys.modules[__name__])
-    if a in ("all", "portable"):
-        portable(sys.modules[__name__])
-    if a in ("all", "installer"):
-        installer(sys.modules[__name__])
-    if a in ("all", "verify"):
-        verify(sys.modules[__name__])
+    if sys.argv[1:] in (["all"], ["build"]):
+        sp.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                str(DIST / "build-windows.ps1")], check=True)
+    else:
+        sp.run([sys.executable, str(DIST / "windows_setup.py"), *sys.argv[1:]], check=True)
 
 
 if __name__ == "__main__":
     main()
-

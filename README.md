@@ -6,13 +6,19 @@ Run compiled ARM firmware in Renode, wire virtual controls and send a stereo WAV
 
 ![SeedBench Workbench with a wired Daisy Seed3, Gain knob, expression pedal, encoder, switches and Signal LED](docs/images/hero.webp)
 
-**Development snapshot** · Experimental developer alpha · Windows 11 x64 · Source only · [Apache-2.0](LICENSE)
+**Windows 11 x64 · Free and open source · Experimental alpha**
+
+The unsigned installer needs internet access to fetch and verify its dependencies automatically. No physical Daisy Seed is needed. Live instrument monitoring is experimental. [Installation and runtime terms](docs/getting-started/windows.md)
 
 [Build from source](docs/development/building.md) · [First project](docs/getting-started/first-project.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility/firmware.md) · [Contributing](CONTRIBUTING.md)
 
 ## Run your first project
 
 SeedBench is an independent, open-source workbench for the Electrosmith Daisy Seed. The native desktop runs your ELF on a virtual Seed3 or Seed2 DFM. The firmware reads the controls, runs the audio callback and drives the indicators.
+
+With the Windows installer, launch SeedBench and select **Explore Gain & Bypass**. Continue to [Watch the LED respond](#watch-the-led-respond).
+
+### Build it yourself
 
 Start in a short, writable Windows checkout. Install [the prerequisites](docs/development/building.md#prerequisites) including Python 3.14 x64, Rust for MSVC, Visual Studio C++ Build Tools, the Windows SDK, Git and GNU Make.
 
@@ -28,7 +34,7 @@ Bootstrap downloads Renode, the Arm toolchain and Python and Rust dependencies. 
 
 ### Watch the LED respond
 
-1. **Gain & Bypass** opens automatically. To reopen it, choose **controls** in the project menu. Keep Expression at full, Bypass off and Mute released.
+1. Open **Gain & Bypass** in the installer build or **controls** in the source build. Keep Expression at full, Bypass off and Mute released.
 2. Press **F5** and wait for the **Signal** LED on D5. In **Interact** mode, drag Gain to zero, then raise it. The LED turns off and back on. **F7** and **F8** set the two extremes.
 3. Toggle **Bypass** and check the onboard LED. Press **F6** to stop. In **Audio**, choose **Render** to compare the input with the firmware output.
 
@@ -36,7 +42,7 @@ Bootstrap downloads Renode, the Arm toolchain and Python and Rust dependencies. 
 
 ### Bring your own firmware
 
-Use the same commands with `python scripts/bootstrap.py` in the first step to skip the example SDK and firmware builds. Select the board, choose **Load ELF** and [wire the pins](docs/user-guide/virtual-hardware.md) your program reads. Supported firmware needs no SeedBench-specific library.
+In the installed app, choose **Load ELF**. To build from source without the examples, use the same commands with `python scripts/bootstrap.py` in the first step to skip the example SDK and firmware builds. Select the board, choose **Load ELF** and [wire the pins](docs/user-guide/virtual-hardware.md) your program reads. Supported firmware needs no SeedBench-specific library.
 
 Use a trusted, little-endian 32-bit ARM ELF. Internal flash is the simplest route. Stock SRAM and QSPI applications use a modeled bootloader handoff. [Check image layouts](docs/getting-started/loading-firmware.md) and [peripheral support](docs/compatibility/peripherals.md) before diagnosing your code.
 

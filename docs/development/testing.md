@@ -40,4 +40,4 @@ Check the exact loadable image and both channels. A unity result alone cannot ru
 
 ## Automation
 
-The public Actions definitions cover linting, formatting, source tests, schema and asset checks, and a Windows source build. They never acquire the gated firmware SDK or upload build artifacts. Use the integration command on an authorized build machine to exercise the two normally ignored native tests, firmware boot, stereo and register checks. Keep [private package checks](building.md#private-windows-packaging) separate. They require additional inputs and a Windows client without development tools for installation tests.
+The public Actions definitions cover linting, formatting, source tests, schema and asset checks, and a Windows source build. They never acquire the gated firmware SDK or upload build artifacts. Use the integration command on an authorized build machine to exercise the two normally ignored native tests, firmware boot, stereo and register checks. Keep [installer checks](building.md#windows-installer-build) separate. They require additional inputs and a Windows client without development tools for installation tests.

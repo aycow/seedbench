@@ -2,6 +2,8 @@
 
 ![Performance workspace with a captured firmware run](../images/performance.webp)
 
+For the Windows installer demos, select **Original trace capture**. Their virtual 64 MHz core clock is outside the calibrated 400 MHz Seed3 profile.
+
 ## Capture a run
 
 Load a trusted ELF, set the board, inputs and controls, and stop buffered playback. Open **Performance**. Use the settings button beside **Analyze Performance** to select a preset. Close the inspector and click **Analyze Performance**. The worker starts a separate virtual board with the current settings. Prior knob movements, existing delay buffers and the live audio cursor do not carry across.
@@ -44,6 +46,6 @@ For missing audio callbacks or a busy loop in **Original trace capture**, choose
 
 **Export** writes JSON to a new path. Use **History → Open report** or **Compare report** to read it. Compare the firmware fingerprint, board, input, capture limits and model assumptions before interpreting differences. A warning about a different project means the displayed capture still represents its original state.
 
-**History → Save analysis** stores an explicit local entry. Select **Keep replayable trace** if you need the underlying capture. Up to 12 entries can be saved. The source build keeps entries in `out/analysis-history` under the checkout. Private Windows packages use `%LOCALAPPDATA%\SeedBench\out\analysis-history`. With the app closed, back up the complete saved entry including `capture.dtrace` when present. **Replay trace** loads a trusted trace without another firmware run. A JSON export by itself lacks this replay data.
+**History → Save analysis** stores an explicit local entry. Select **Keep replayable trace** if you need the underlying capture. Up to 12 entries can be saved. The source build keeps entries in `out/analysis-history` under the checkout. Windows installations use `%LOCALAPPDATA%\SeedBench\out\analysis-history`. With the app closed, back up the complete saved entry including `capture.dtrace` when present. **Replay trace** loads a trusted trace without another firmware run. A JSON export by itself lacks this replay data.
 
 **Close run** releases temporary analysis data. Save first. Reports and traces can reveal paths, symbols, firmware bytes or input data. Review them before sharing.

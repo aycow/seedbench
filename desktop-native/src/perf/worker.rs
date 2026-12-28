@@ -327,7 +327,7 @@ fn execute(mut req: Value, alt: bool, cancel: &AtomicBool, notify: impl Fn(Strin
     validate(&r)?;
     let series = contract::read(&r)?;
     if req["m30"] == true && series.is_none() {
-        return Err("Missing M30 screening report. Check the installed analyzer.".into());
+        return Err("Missing timing screening report. Check the installed analyzer.".into());
     }
     evidence::annotate(&mut r);
     if req["expected"].is_string() && r["firmware"] != req["expected"] {

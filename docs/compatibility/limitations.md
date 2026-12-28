@@ -2,7 +2,7 @@
 
 | Environment or capability | Status |
 |---|---|
-| Windows 11 x64 | Target platform for the native desktop and local evaluation packages. Individual graphics drivers, enterprise policy and installation paths can affect startup. |
+| Windows 11 x64 | Target platform for the native desktop and unsigned developer alpha. Individual graphics drivers, enterprise policy and installation paths can affect startup. |
 | Other Windows builds and Windows on ARM | Unverified |
 | Linux x86-64 | Source and headless test paths exist. Full GUI and package qualification remain unverified. |
 | macOS | Unverified |

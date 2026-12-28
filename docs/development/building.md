@@ -15,7 +15,7 @@ For your own ELF, follow **Build the application**. For Gain & Bypass, [prepare 
 | Rust | x64 MSVC Rust toolchain, tested with Rust and Cargo 1.98.0. Check `rustc -Vv` for `x86_64-pc-windows-msvc`. |
 | Native tools | Visual Studio C++ Build Tools with desktop C++, MSVC linker and Windows SDK including x64 `rc.exe` |
 | Utilities | Git for Windows with its Unix utilities, GNU Make, `curl.exe` and `tar.exe` on PATH. Run `make --version` to confirm GNU Make. Tested locally with Make 4.3. |
-| Optional inputs | [libDaisy and submodules](#build-the-examples) for compiling examples. Blender and Pillow only for [regenerating the artwork](../../hardware-assets/README.md). 7-Zip only for [package checks](#private-windows-packaging). |
+| Optional inputs | [libDaisy and submodules](#build-the-examples) for compiling examples. Blender and Pillow only for [regenerating the artwork](../../hardware-assets/README.md). 7-Zip only for [package checks](#windows-installer-build). |
 
 Review [licensing and scope](../licensing.md) before obtaining dependencies. Allow 15 GiB free for downloaded dependencies, build directories, tests and packaging. Allow an hour for a first build on a development workstation. These are planning allowances. Tool installation and downloads add time. A development checkout needs no admin privileges once the system prerequisites are installed.
 
@@ -63,18 +63,16 @@ cargo test --offline --locked --manifest-path timing/Cargo.toml
 
 Run `python scripts/desktop.py build` again before testing the updated analyzer from the desktop. Use the [timing guide](timing-model.md) to compare a fresh run with a replay. See [the test guide](testing.md) for additional emulator checks.
 
-## Private Windows packaging
+## Windows installer build
 
-This optional path is for authorized local evaluation only. Start in a separate disposable checkout with all eight examples built, the Windows prerequisites and 7-Zip. Packaging adds pinned runtime, notice and installer downloads and can replace local build outputs. Review [binary obligations](../../distribution/notices/redistribution.md) first. Keep generated files private.
+Only developers rebuilding setup need these steps. Start in the repository root with the pinned Arm compiler, Python environment and Rust version described above. Use a fresh PowerShell process with 7-Zip, Windows .NET Framework 4.x and MSYS2 UCRT64 GCC, G++ and windres available. Put UCRT64 first on the search path. The release uses the Windows GNU Rust target and the GCC 15.2 runtime. Review the [distribution notes](../../distribution/notices/redistribution.md) before redistributing a build.
 
 ~~~powershell
-$env:CARGO_HOME = "$PWD\.deps\cargo"
-$env:CARGO_TARGET_DIR = "$PWD\out\cargo"
+rustup target add x86_64-pc-windows-gnu
 $env:PYTHONPATH = "$PWD\.deps\m20\verify"
 python scripts/package.py all
-python distribution/accept_timing.py both
 ~~~
 
-Start with an empty `out/seedbench/release` directory so unrelated material cannot enter a checksum list. Local packages and SHA-256 checksums go there. The staged runtime lives under `out/seedbench/pack/SeedBench`. The smoke test needs 7-Zip, configurable with `--seven-zip`. It extracts and exercises both archives. A real offline Windows installation remains a separate test. Compiler metadata, timestamps and build paths can differ between builds. Compare the complete manifests, firmware load images, hashes and test results.
+Use an empty `out/windows/release` directory. The [build script](../../distribution/build-windows.ps1) builds the desktop, both timing programs, the WASAPI helper and the five [standalone examples](../../examples/minimal/README.md). The [packager](../../distribution/windows_setup.py) verifies archives, stages the headless runtime and checks the embedded files against the acquisition plan. The executable in `out/windows/release` is the only setup download. Do not distribute the staged application or dependency cache. Compiler metadata, source paths and timestamps can change the output hash.
 
 The Linux headless helper in `scripts/setup.py` fetches tools only. Additional SDK prerequisites apply there too. The [native desktop](../../desktop-native/README.md) targets Windows x64. No Linux or macOS distribution is qualified.

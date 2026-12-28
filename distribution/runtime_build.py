@@ -15,6 +15,9 @@ def digest(path):
 def paths(name):
     if name not in (
         "controls",
+        "filter",
+        "echo",
+        "diagnostic",
         "ambience",
         "passthrough",
         "biquad",

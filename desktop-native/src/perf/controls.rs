@@ -39,7 +39,7 @@ impl Workspace {
             }
         }
         section(ui, "Hardware profile");
-        ui.label("Seed3 internal   ·   400 MHz   ·   Experimental M31.1");
+        ui.label("Seed3 internal   ·   400 MHz   ·   Experimental estimate");
         hint(
             ui,
             "The Workbench board determines the profile. External SDRAM remains uncalibrated.",

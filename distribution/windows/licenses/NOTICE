@@ -1,0 +1,22 @@
+SeedBench
+Copyright 2026 SeedBench contributors
+
+Original SeedBench contributions are licensed under the Apache License,
+Version 2.0. This notice identifies attribution and does not change those
+terms. Third-party material retains its own licenses.
+
+The H750 ADC configuration in peripherals/H750Adc.cs adapts Renode
+Infrastructure's STM32H7 ADC for 20 channels and explicit DMA arguments.
+Copyright (c) 2010-2026 Antmicro
+
+The platform descriptions in platforms/seed-common.repl and
+platforms/controls.repl adapt Renode's STM32H7 memory, peripheral and
+ADC mappings for the simulated board profiles.
+Copyright (c) Antmicro <www.antmicro.com>
+
+Keep the original MIT grant and credits in THIRD_PARTY_NOTICES.md with
+these portions. See docs/licensing.md for the source and asset boundaries.
+
+SeedBench is an independent project. Electrosmith and Antmicro do not
+sponsor or endorse it. Product names identify compatible hardware and
+software. Trademarks belong to their respective owners.

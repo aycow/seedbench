@@ -39,7 +39,7 @@ def diagnose(kind, exc, tb):
 
 sys.excepthook = diagnose
 DATA.mkdir(parents=True, exist_ok=True)
-if sys.argv[1:2] not in (["--timing"], ["--reap-timing"]):
+if sys.argv[1:2] not in (["--timing"], ["--reap-timing"], ["--reap-backend"]):
     verify_runtime(RUNTIME, startup)
 startup.step("workspace")
 # Renode uses ANSI LoadLibrary for a native copy in its temp folder.
@@ -81,18 +81,16 @@ def private_root():
 
 
 def local_sessions():
-    # Prefer a user-owned temp directory, including its verified Windows short alias.
-    import ctypes
-    for parent in (DATA, Path(tempfile.gettempdir())/"SeedBench"):
+    # Renode canonicalizes the path before loading the native translator.
+    # An ASCII short alias for a Unicode profile does not survive that step.
+    for parent in (DATA, Path(tempfile.gettempdir()) / "SeedBench"):
         try:
-            folder = parent/"sessions"
+            folder = parent / "sessions"
+            if not str(folder).isascii() or not str(folder.resolve()).isascii():
+                continue
             folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-            if not str(folder).isascii():
-                alias = ctypes.create_unicode_buffer(32768)
-                count = ctypes.windll.kernel32.GetShortPathNameW(str(folder),alias,len(alias))
-                if not (0 < count < len(alias) and alias.value.isascii() and folder.samefile(alias.value)):
-                    continue
-                folder = Path(alias.value)
+            if folder.is_symlink() or folder.is_junction():
+                continue
             with tempfile.TemporaryFile(dir=folder):
                 pass
             return folder
@@ -121,7 +119,14 @@ def acquire(path):
 timing = sys.argv[1:2] == ["--timing"]
 reap = sys.argv[1:2] == ["--reap-timing"]
 prefix = "run-"
-if timing or reap:
+if sys.argv[1:] == ["--reap-backend"]:
+    if not creator.isdecimal() or len(creator) > 10:
+        raise SystemExit("Missing frontend identifier")
+    reap = True
+    prefix += "desktop-" + creator + "-"
+elif not timing and not reap and creator.isdecimal() and len(creator) <= 10:
+    prefix += "desktop-" + creator + "-"
+elif timing or reap:
     import hashlib
 
     if len(sys.argv) != 3 or not Path(sys.argv[2]).is_absolute():
@@ -153,7 +158,7 @@ def remove_session(stale):
     stale.rmdir()
 
 
-for attempt in range(20 if reap else 1):
+for attempt in range(60 if reap else 1):
     busy = False
     for stale in SESSIONS.glob((prefix if reap else "run-") + "*"):
         try:
@@ -181,10 +186,12 @@ lease.flush()
 def cleanup():
     os.chdir(RUNTIME)
     lease.close()
-    try:
-        remove_session(run)
-    except OSError:
-        pass
+    for _ in range(30):
+        try:
+            remove_session(run)
+            break
+        except OSError:
+            time.sleep(.05)
 
 
 # Relative filenames protect Renode monitor command parsing from arbitrary user paths.

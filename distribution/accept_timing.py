@@ -41,7 +41,7 @@ def load(path):
 @contextmanager
 def unpack(kind, seven_zip):
     """Inspect the resulting installer payload, including the generated .incoming layer."""
-    name = "SeedBench-0.1.0-alpha.1-" + ("Portable-x64.zip" if kind == "portable" else "Setup-x64.exe")
+    name = "SeedBench-0.1.0-alpha.2-" + ("Portable-x64.zip" if kind == "portable" else "Setup-x64.exe")
     src = OUT / "release" / name
     info = load(OUT / "release/build.json")
     check(sha(src) == info["artifacts"][name], "Archive mismatch")

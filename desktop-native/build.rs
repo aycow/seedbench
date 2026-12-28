@@ -238,15 +238,37 @@ fn main() {
     if let Some(rc) = env::var_os("DAISY_RC") {
         println!("cargo:rerun-if-changed=../distribution/daisy.rc");
         println!("cargo:rerun-if-changed=../assets/branding/seedbench.ico");
-        let res = Path::new(&env::var("OUT_DIR").unwrap()).join("daisy.res");
-        assert!(std::process::Command::new(rc)
-            .arg("/nologo")
-            .arg("/fo")
-            .arg(&res)
-            .arg("../distribution/daisy.rc")
-            .status()
-            .unwrap()
-            .success());
+        let gnu = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu");
+        let res = Path::new(&env::var("OUT_DIR").unwrap()).join(if gnu {
+            "daisy.o"
+        } else {
+            "daisy.res"
+        });
+        if gnu {
+            assert!(std::process::Command::new(rc)
+                .args([
+                    "-I",
+                    "../distribution",
+                    "-i",
+                    "../distribution/daisy.rc",
+                    "-O",
+                    "coff",
+                    "-o"
+                ])
+                .arg(&res)
+                .status()
+                .unwrap()
+                .success());
+        } else {
+            assert!(std::process::Command::new(rc)
+                .arg("/nologo")
+                .arg("/fo")
+                .arg(&res)
+                .arg("../distribution/daisy.rc")
+                .status()
+                .unwrap()
+                .success());
+        }
         println!("cargo:rustc-link-arg={}", res.display());
     }
     println!("cargo:rerun-if-changed=build.rs");
